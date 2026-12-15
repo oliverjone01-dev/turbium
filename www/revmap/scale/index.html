@@ -6,32 +6,40 @@
 <title>REVMAP — сбор отзывов по QR-коду для бизнеса и сетей</title>
 <meta name="description" content="Собирайте отзывы гостей по QR-коду. Сравнивайте оценки филиалов, прямые сообщения и переходы на карты. Попробуйте на примере двух кафе.">
 <link rel="icon" href="../assets/favicon.svg"><link rel="preload" href="../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/city.webp" as="image">
-<link rel="stylesheet" href="style.css"><script defer src="main.js"></script>
+<link rel="preload" href="media/city-preview.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css?v=47"><script defer src="main.js?v=47"></script>
 </head>
 <body id="start">
 <a class="jump" href="#demo">К демонстрации</a>
 <header><div class="bar">
 <a href="#start" aria-label="REVMAP, в начало"><img src="../assets/Revmap-black.svg" class="logo" alt="REVMAP"></a>
-<nav id="navigation"><a href="#demo">Как работает</a><a href="#report">Отчёт</a><a href="#places">Для бизнеса</a><a href="#agency">Агентствам</a><a href="#price">Тарифы</a><a href="#faq">Вопросы</a></nav>
+<nav id="navigation"><a href="#demo">Как работает</a><a href="#report">Отчёт</a><a href="#places">Для бизнеса</a><a href="#agency">Агентствам</a><a href="#price">Стоимость</a><a href="#faq">Вопросы</a></nav>
 <a class="btn small" href="#connect">Подключить <i class="arr"></i></a>
 <button id="menu" aria-expanded="false" aria-controls="navigation" aria-label="Меню"><span></span><span></span></button>
 </div></header>
 <main>
 <section class="hero">
-<div class="town"><img alt="Кафе на углу с фирменной геометкой REVMAP" src="../assets/city.webp" fetchpriority="high"><button class="target" data-play="0" aria-label="Зайти в кафе на Садовой"><span class="preview"><span>Садовая, 8 · Стол 7</span><b>«Ждали завтрак полчаса»</b><span>Посмотреть глазами гостя ↗</span></span><span class="beacon"></span><span class="tag">Садовая, 8 <i class="arr"></i></span></button></div>
+<div class="town">
+<img src="media/city-preview.webp" alt="" class="previewCity" fetchpriority="high">
+<img alt="Здание кафе с геометкой REVMAP" src="../assets/city.webp" class="fullCity" decoding="async">
+<button type="button" class="target" aria-label="Запустить демо выбранного кафе" data-play="0"></button>
+<div class="signal">
+  <div class="pick"><button data-pick-cafe="0" aria-pressed="true">Садовая, 8</button><button data-pick-cafe="1" aria-pressed="false">Мира, 12</button></div>
+  <button type="button" data-play="0" class="note"><span id="visitor" aria-live="polite"><small>Пример сообщения гостя</small><strong>«Ждали завтрак полчаса»</strong></span><span class="launch"><i class="arr"></i></span></button>
+</div>
+</div>
 <div class="intro wrap">
 <div class="type">Сбор отзывов по QR-коду</div>
 <h1>От одного гостя<br>до всей сети</h1>
-<p>Гости пишут вам напрямую или переходят на карты. Сравнивайте оценки филиалов и разбирайте замечания по каждому адресу.</p>
-<div class="actions"><button class="btn" data-play="0"><i class="play"></i>Войти в кафе</button><a href="#report" class="link">Посмотреть отчёт</a></div>
-<span class="micro">Демо на примере двух кафе · Без регистрации</span>
+<p>Гость сканирует QR-код и пишет вам или переходит на карты. Вы видите оценки и сообщения по каждому адресу и решаете, что исправить в первую очередь.</p>
+<div class="actions"><button class="btn" data-play="0"><i class="play"></i>Попробовать демо</button><a href="#report" class="link">Открыть отчёт</a></div>
+<div class="offer"><span>Демо без регистрации</span><a href="#price">От 3 000 ₽ в месяц</a></div>
 </div>
-<div class="partners"><span>Гости могут перейти в</span><div><b>Яндекс Карты</b><b>2ГИС</b><b>Zoon</b></div></div>
+<div class="partners"><span>Гость может выбрать площадку</span><div><b>Яндекс Карты</b><b>2ГИС</b><b>Zoon</b></div></div>
 </section>
 <section id="demo" class="demo">
 <div class="photo"><img id="table" src="media/table0.webp" alt="Табличка на столике в кафе «Линия»" decoding="async">
-<div class="photoNav"><span>Кафе «Линия»</span><button data-replay><i class="play"></i> Смотреть пролёт</button></div>
+<div class="photoNav"><span>Кафе «Линия»</span><button data-replay><i class="play"></i> Войти с улицы</button></div>
 <div class="addresses"><button data-cafe="0" aria-pressed="true">Садовая, 8</button><button data-cafe="1" aria-pressed="false">Мира, 12</button></div>
 </div>
 <div class="demoRight"><div class="demoHead"><span id="role">Демо · Гость</span><button class="link" data-reset>Сбросить демо</button></div>
@@ -40,38 +48,38 @@
 <section id="report" class="dark pad">
 <div class="wrap">
 <div class="spread"><div><div class="type">Отчёт управляющего · Учебные данные</div>
-<h2>Два адреса.<br>Одна неделя.</h2></div>
-<div class="sideText"><p>Сравните, как гости оценили визит. Откройте нужный адрес и посмотрите, о чём пишут в кафе.</p>
+<h2>Где упали<br>оценки гостей?</h2></div>
+<div class="sideText"><p>Выберите адрес. Сравните оценки гостей и узнайте, что обсудить с командой.</p>
 <select aria-label="Неделя отчёта" id="week"><option value="0">8–14 декабря</option><option value="1">1–7 декабря</option></select></div></div>
-<div class="analysis">
+<div id="impact" hidden></div><div class="analysis">
 <div id="branches"></div>
 <div class="graph"><div id="graphHead"></div><div id="bars"></div><div id="insight" aria-live="polite"></div></div>
 </div>
-<p class="footnote">Оценки поставлены в REVMAP. Переход на площадку учитывается отдельно. Увидеть, опубликован ли отзыв, можно на самой площадке.</p>
-<div class="actions"><a class="btn acid" href="#price">Рассчитать стоимость <i class="arr"></i></a><button class="link" id="tryOther">Попробовать другой адрес</button></div>
+<p class="footnote">Оценки поставлены в REVMAP. Переход на карты не подтверждает публикацию отзыва.</p>
+<div class="actions"><a class="btn acid" href="#price">Рассчитать стоимость <i class="arr"></i></a><button class="link" id="exportWeek">Сохранить отчёт</button><button class="link" id="tryOther">Попробовать другой адрес</button></div>
 </div></section>
+<section class="wrap pad why">
+<h2>Когда хватит<br>ссылки на карты?</h2>
+<div class="compare"><article><h3>Если важны только публикации</h3><p>Разместите QR-код нужной площадки. Гость сразу откроет карточку заведения.</p></article>
+<article><h3>Если хотите знать, что исправить</h3><p>На странице REVMAP гость может написать прямо в кафе. В отчёте видны оценки и обращения по каждому адресу, а также переходы на площадки.</p><a class="link" href="#price">Узнать цену для моих адресов</a></article></div></section>
 <section id="places" class="wrap pad">
-<div class="spread"><div><div class="type">Пять примеров для бизнеса</div><h2>Где поставить QR?</h2></div><p class="sideText">Выберите свой бизнес. Посмотрите, где предложить клиенту оставить отзыв и с какого вопроса начать.</p></div>
+<div class="spread"><div><div class="type">От кафе до отеля</div><h2>Где поставить QR?</h2></div><p class="sideText">Посмотрите, когда попросить об отзыве и что спросить у клиента.</p></div>
 <div id="industry"></div>
 <div class="gallery"><div id="shots"></div><div class="caption"><span id="counter"></span><div id="sceneText" aria-live="polite"></div>
 <div class="galleryActions"><button id="sample" class="btn light">Открыть пример <i class="arr"></i></button><button class="circle" data-dir="-1" aria-label="Предыдущий пример">←</button><button class="circle" data-dir="1" aria-label="Следующий пример">→</button></div></div></div>
 </section>
-<section class="wrap pad why">
-<h2>Зачем ещё один QR,<br>если есть карты?</h2>
-<div class="compare"><article><h3>QR-код площадки</h3><p>Ведёт на одну карточку компании. Подходит, когда вы собираете отзывы на конкретной площадке.</p></article>
-<article><h3>QR-код REVMAP</h3><p>Открывает страницу вашего филиала. Гость может оценить визит, написать лично или перейти на карты. Вы видите эти действия по адресам.</p><a class="link" href="#demo">Попробовать в роли гостя</a></article></div></section>
 <section class="agency dark" id="agency">
 <img src="media/mark.webp" alt="" loading="lazy">
 <div class="wrap"><div class="type">Маркетологам и агентствам</div><h2>Что показать<br>клиенту в пятницу?</h2>
-<p>По каким адресам гости откликнулись, где чаще переходили на карты и какие замечания стоит обсудить с управляющим.</p>
-<div class="actions"><button class="btn acid" id="brief">Собрать пример отчёта <i class="arr"></i></button><a class="link" href="#connect" data-agency>Обсудить проект</a></div></div>
+<p>Сравните две недели по адресам. На одной странице — оценки, обращения и вопросы к управляющим для следующей встречи.</p>
+<div class="actions"><button class="btn acid" id="brief">Посмотреть сводку <i class="arr"></i></button><a class="link" href="#connect" data-agency>Подобрать пилот</a></div></div>
 </section>
 <section id="price" class="wrap pad">
-<div class="spread"><div><div class="type">Тарифы REVMAP</div><h2>Сколько у вас<br>адресов?</h2></div><p class="sideText">Выберите количество точек. Покажем ориентир на месяц для всей сети и стоимость в пересчёте на один адрес.</p></div>
-<div class="calc"><div class="controls"><div class="num"><button data-sign="-1" aria-label="Уменьшить количество">−</button><input inputmode="numeric" id="count" type="number" required min="1" max="1000" value="2" aria-label="Количество адресов"><button data-sign="1" aria-label="Увеличить количество">+</button></div>
-<input type="range" id="range" min="1" max="50" value="2" aria-label="Адресов от одного до пятидесяти">
-<div id="presets"></div><p class="micro" id="limit">От 1 до 1 000 адресов. Точное число можно ввести выше.</p></div>
-<div id="cost"><div id="estimate" aria-live="polite"></div><button id="quiz" class="btn">Составить план запуска <i class="arr"></i></button></div></div>
+<div class="spread"><div><div class="type">Тарифы REVMAP</div><h2>Сколько у вас<br>адресов?</h2></div><p class="sideText">Стоимость за месяц для одной компании. Меняйте число адресов и сравнивайте условия без звонка.</p></div>
+<div class="calc"><div class="controls"><div class="num"><button data-sign="-1" aria-label="Уменьшить количество">−</button><input inputmode="numeric" id="count" type="number" required min="1" max="1000" value="1" aria-label="Количество адресов" aria-describedby="limit"><button data-sign="1" aria-label="Увеличить количество">+</button></div>
+<input type="range" id="range" min="1" max="1000" value="1" aria-label="Количество адресов в сети">
+<div id="presets"></div><p class="micro" role="status" id="limit">От 1 до 1 000 адресов. Точное число можно ввести выше.</p></div>
+<div id="cost"><div id="estimate" aria-live="polite"></div><div class="actions"><a href="#connect" id="toLead" class="btn">К подключению <i class="arr"></i></a><button id="quiz" class="link">Подобрать план</button></div></div></div>
 <p class="micro">Расчёт по <a class="link" href="https://revmap.ru/#pricing" target="_blank" rel="noopener">публичным тарифам REVMAP</a>. Окончательную цену и условия запуска команда подтвердит при подключении.</p>
 </section>
 <section class="wrap start pad"><h2>Как запуститься</h2><div class="steps">
@@ -80,11 +88,11 @@
 <article><span>03</span><h3>Проверьте всё сами</h3><p>Откройте страницу с телефона. Проверьте адрес, ссылки и тестовое сообщение до размещения кода.</p></article></div></section>
 <section id="faq" class="wrap pad"><h2>Перед запуском</h2><div id="questions"></div></section>
 <section class="contact" id="connect">
-<div class="wrap"><div class="type">Подключение REVMAP</div><h2>Начнём с вашего<br>заведения?</h2><p id="recap"></p>
-<div class="actions"><a class="btn" href="https://revmap.ru/#lead" rel="noopener" target="_blank">Оставить заявку <i class="arr"></i></a><button class="link" id="adjust">Настроить план</button></div>
-<p class="micro">На revmap.ru укажите имя, телефон, название бизнеса и город. Здесь контакты не собираются.</p></div></section>
-</main>
-<footer class="wrap"><a href="#start"><img class="logo" src="../assets/Revmap-black.svg" alt="REVMAP"></a><span>Демонстрационная версия · 2026</span><a class="link" href="#start">Наверх ↑</a></footer>
+<div class="wrap"><div class="type">Подключение REVMAP</div><h2>Начнём с одного<br>адреса?</h2><p id="recap"></p><div id="briefPlan" hidden></div><button class="link" id="copyPlan" hidden>Скопировать план</button><span id="copyStatus" role="status"></span>
+<div class="actions"><a class="btn" href="https://revmap.ru/#lead" rel="noopener" target="_blank">Оставить заявку <i class="arr"></i></a><button class="link" id="adjust">Подобрать план</button></div>
+<p class="micro">Откроется форма на revmap.ru. Укажите имя, телефон, название бизнеса и город. Выбор из демо в форму не переносится.</p></div></section>
+</main><section id="printReport" hidden></section>
+<footer class="wrap"><a href="#start"><img class="logo" src="../assets/Revmap-black.svg" alt="REVMAP"></a><span>REVMAP · 2026</span><a class="link" href="#start">Наверх ↑</a></footer>
 <dialog id="movie" aria-label="Пролёт из города в кафе"><video playsinline muted preload="none" poster="../assets/city.webp"></video><button class="btn light small" id="skip">Пропустить видео</button></dialog>
 <dialog id="modal" aria-labelledby="modalTitle"><button id="close" aria-label="Закрыть">×</button><div id="content"></div></dialog>
 <noscript>Для интерактивного демо включите JavaScript. <a href="https://revmap.ru/">Перейти на REVMAP</a></noscript>

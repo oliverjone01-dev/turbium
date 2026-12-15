@@ -24,7 +24,7 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
 function go(id,instant=false){toggle(false);$(id).scrollIntoView({behavior:instant||motion.matches?'instant':'smooth',block:'start'})}
 let raf=0;
-function scrollFX(){raf=0;topbar.classList.toggle('scrolled',scrollY>22);if(!motion.matches&&!mobile.matches&&scrollY<innerHeight*1.6){$('.town img').style.translate='0 '+scrollY*.105+'px';$('.target').style.translate='0 '+scrollY*.105+'px'}}
+function scrollFX(){raf=0;topbar.classList.toggle('scrolled',scrollY>22);if(scrollY<innerHeight*1.6){$('.town').style.setProperty('--shift',!motion.matches&&!mobile.matches?(scrollY*.105)+'px':'0px')}}
 addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(scrollFX)},{passive:true});scrollFX();
 function enter(el){el.classList.remove('appear');void el.offsetWidth;el.classList.add('appear')}
 const weeks=[
@@ -33,18 +33,28 @@ const weeks=[
 ];
 const records=[[],[]],week=$('#week');
 let selected=0,branch=0,rating=0,draft='',step='guest',place=0;
-function stats(i){
- const [hist,m,k,reason]=weeks[+week.value][i],b=hist.slice(),visits=week.value==='0'?records[i]:[];
+function stats(i,w=+week.value){
+ const [hist,m,k,reason]=weeks[w][i],b=hist.slice(),visits=w===0?records[i]:[];
  for(const visit of visits)if(visit.stars)b[visit.stars-1]++;
  const n=b.reduce((a,v)=>a+v,0),avg=(b.reduce((a,v,j)=>a+v*(j+1),0)/n).toFixed(1).replace('.',',');
  return {n,avg,b,reason,letters:m+visits.filter(v=>v.text).length,clicks:k+visits.filter(v=>v.map).length,last:visits.at(-1)};
+}
+function change(i){
+ const a=stats(i,0),b=stats(i,1);
+ const n=Math.round(10*(Number(a.avg.replace(',','.'))-Number(b.avg.replace(',','.'))))/10;
+ return '1–7 дек. · '+b.avg+' → 8–14 дек. · '+a.avg+' ('+(n>0?'+':'')+n.toFixed(1).replace('.',',')+')'
 }
 function report(){
  const d=stats(branch);
  $('#branches').innerHTML=cafes.map((c,i)=>{const x=stats(i);return '<button class="branch" data-branch="'+i+'" aria-pressed="'+(branch===i)+'"><strong>'+c+'<span>'+x.avg+' ★</span></strong><small>Оценки '+x.n+' · Сообщения '+x.letters+' · Переходы '+x.clicks+'</small></button>'}).join('');
  $('#graphHead').innerHTML='<b>'+cafes[branch]+'</b> · Распределение оценок';
  $('#bars').innerHTML=d.b.map((n,i)=>'<div class="col">'+n+'<i style="height:'+Math.max(.05,n*6.6/Math.max(...d.b))+'rem;animation-delay:'+i*50+'ms"></i>'+(i+1)+' ★</div>').join('');
- $('#insight').textContent=d.last?('Ваш визит · '+(d.last.stars?d.last.stars+' из 5':'Без оценки')+' · '+(d.last.text?'Сообщение в кафе «'+d.last.text+'»':'Переход на '+d.last.map)):d.reason;
+ const impact=$('#impact');impact.hidden=!d.last;
+ impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1 оценка ('+d.last.stars+' из 5) · ':'')+(d.last.text?'+1 сообщение':'+1 переход в '+d.last.map):'';
+ $('#insight').innerHTML='<b>'+change(branch)+'</b><p>'+d.reason+'</p>';
+ const arrow=stats(0,0),prior=stats(0,1);
+ const decline=Number(arrow.avg.replace(',','.'))<Number(prior.avg.replace(',','.'));
+ $('#report h2').innerHTML=decline?'Где упали<br>оценки гостей?':'Как менялись<br>оценки гостей?';
 }
 week.onchange=report;
 $('#branches').onclick=e=>{const b=e.target.closest('[data-branch]');if(b){branch=+b.dataset.branch;report();$('[data-branch="'+branch+'"]').focus({preventScroll:true})}};
@@ -59,7 +69,7 @@ function render(s='guest'){
  all('[data-cafe]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
  let html='<p class="micro">'+addr()+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
- if(s==='guest')html+='<h2>Как прошёл визит?</h2><p>Такую страницу гость видит после сканирования QR-кода. Оцените визит и выберите, куда написать.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать в кафе</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется. После выбора вы увидите результат глазами управляющего.</p>';
+ if(s==='guest')html+='<h2>Как прошёл визит?</h2><p>Оцените визит и выберите, куда написать. Дальше вы увидите результат в отчёте управляющего.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать в кафе</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется.</p><button class="example" data-quick><span>Попробовать с примером</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
  if(s==='write')html+='<h2>Что запомнилось?</h2><p>Пример личного сообщения для команды кафе.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение в кафе" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
  if(s==='maps')html+='<h2>Куда перейти?</h2><p>В демо покажем, как управляющий увидит переход. Сайт площадки не откроется.</p><div class="options">'+maps.map((m,i)=>'<button data-to="'+i+'">'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
@@ -68,7 +78,7 @@ function render(s='guest'){
  html+='<h2>'+(v.text?'Сообщение в кафе':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Сравнить два кафе '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
  }
  stage.innerHTML=html;
- if(s==='guest')rate(stage,rating);
+ if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
  if(s==='write'){const field=stage.querySelector('textarea');field.value=draft;field.oninput=()=>{draft=field.value;$('[data-submit]').disabled=!draft.trim()};field.oninput()}
  if(stage.querySelector('blockquote')&&manager&&records[selected].at(-1).text)stage.querySelector('blockquote').textContent='«'+records[selected].at(-1).text+'»';
  enter(stage);
@@ -76,7 +86,7 @@ function render(s='guest'){
 const drafts=[null,null];
 function startCafe(i,reset=false){
  if(!reset)drafts[selected]=step==='manager'?null:{rating,draft};
- selected=i;rating=drafts[i]?.rating||0;draft=drafts[i]?.draft||'';render()
+ selected=i;branch=i;report();heroSelect(i);rating=drafts[i]?.rating||0;draft=drafts[i]?.draft||'';render()
 }
 function commit(map){
  const original=stage.querySelector('textarea')?.getBoundingClientRect();
@@ -92,6 +102,7 @@ function commit(map){
 stage.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset;
  if(a.star){rating=rating===+a.star?0:+a.star;rate(stage,rating);return}
+ if('quick' in a){draft=replies[selected];render('write')}
  if('write' in a)render('write');
  if('maps' in a)render('maps');
  if('return' in a)render();
@@ -124,6 +135,19 @@ function finishFlight(){
 function endFilm(){
  if(!film.open)return;clearTimeout(filmTimer);video.pause();film.close();closing=false;film.classList.remove('landing');[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage)
 }
+function heroSelect(i){
+ all('[data-pick-cafe]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pickCafe===i));
+ all('[data-play]').forEach(b=>b.dataset.play=String(i));
+ $('#visitor strong').textContent='«'+replies[i].slice(0,-1)+'»';enter($('#visitor'));
+ $('.target').setAttribute('aria-label','Демо · '+cafes[i])
+}
+all('[data-pick-cafe]').forEach(b=>b.onclick=()=>{
+ const i=+b.dataset.pickCafe;
+ if(i!==selected)startCafe(i);
+ branch=i;report()
+});
+const city=$('.fullCity');
+if(city.decode)city.decode().then(()=>city.classList.add('ready')).catch(()=>{});else city.onload=()=>city.classList.add('ready');
 function play(i){
  if(film.open)return;
  startCafe(i);if(motion.matches||navigator.connection?.saveData){go('#demo');return}
@@ -141,10 +165,12 @@ all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play));
 $('[data-replay]').onclick=()=>play(selected);
 render();report();
 
+let placeTouched=false;
 const tabs=$('#industry'),shots=$('#shots');
 tabs.innerHTML=industries.map((v,i)=>'<button data-place="'+i+'" class="pill">'+v[0]+'</button>').join('');
 shots.innerHTML=industries.map(([title,,,,pos],i)=>'<img loading="lazy" decoding="async" src="media/'+(i?'industry'+i:'table0')+'.webp" alt="'+title+' · Размещение таблички с QR-кодом" style="--focus:'+pos+'%">').join('');
-function choosePlace(i){
+function choosePlace(i,user=true){
+ if(user)placeTouched=true;
  place=(i+industries.length)%industries.length;
  const [,title,desc]=industries[place];
  all('#shots img').forEach((img,k)=>{img.classList.toggle('active',k===place);img.setAttribute('aria-hidden',k!==place);if(k===place&&scrollY>0)img.loading='eager'});
@@ -157,7 +183,7 @@ all('[data-dir]').forEach(b=>b.onclick=()=>choosePlace(place+Number(b.dataset.di
 let touch;
 $('.gallery').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
 $('.gallery').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)choosePlace(place-Math.sign(dx));touch=null},{passive:true});
-choosePlace(0);
+choosePlace(0,false);
 const box=$('#content');
 function modal(eye,title,html){
  box.innerHTML='<div class="type">'+eye+'</div><h2 id="modalTitle" tabindex="-1">'+title+'</h2>'+html;
@@ -166,73 +192,135 @@ function modal(eye,title,html){
 }
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
-function sample(){
+function sample(data={s:0,body:""}){
  if(!place){startCafe(0);go('#demo');return}
  const [label,,,question]=industries[place];
- let s=0;
+ let s=data.s;
  modal(label+' · Демо',question,stars()+'<p class="micro">Выберите канал связи. Ничего не отправляется.</p><div class="options"><button id="direct">Написать лично '+link+'</button><button id="public">Отзыв на картах '+link+'</button></div>');
- all('#content [data-star]').forEach(b=>b.onclick=()=>{s=+b.dataset.star;rate(box,s)});
- function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Составить план запуска</button><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=sample;$('[data-pick]').onclick=()=>{plan.place=place;plan.goal=0;quiz(1)}}
- $('#direct').onclick=()=>{modal(label+' · Демо','Напишите команде','<textarea aria-label="Ваше сообщение" placeholder="Без личных данных" maxlength="180"></textarea><div class="actions"><button class="btn" disabled id="letter">Отправить в демо</button><button class="link" id="again">Назад</button></div>');$('#content textarea').oninput=e=>$('#letter').disabled=!e.target.value.trim();$('#letter').onclick=()=>result('Сообщение увидит команда заведения');$('#again').onclick=sample};
- $('#public').onclick=()=>{modal(label+' · Демо','Выберите площадку',options(maps)+'<button class="link" id="again">Назад</button>');optionsClick(i=>result('Переход на '+maps[i]));$('#again').onclick=sample}
+ rate(box,s);all('#content [data-star]').forEach(b=>b.onclick=()=>{s=s===+b.dataset.star?0:+b.dataset.star;data.s=s;rate(box,s)});
+ function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Составить план запуска</button><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=()=>sample();$('[data-pick]').onclick=()=>begin(0,place,1)}
+ $('#direct').onclick=()=>{modal(label+' · Демо','Напишите команде','<textarea aria-label="Ваше сообщение" placeholder="Без личных данных" maxlength="180"></textarea><div class="actions"><button class="btn" disabled id="letter">Отправить в демо</button><button class="link" id="again">Назад</button></div>');const field=$('#content textarea');field.value=data.body;field.oninput=()=>{data.body=field.value;$('#letter').disabled=!data.body.trim()};field.oninput();$('#letter').onclick=()=>result('Сообщение увидит команда заведения');$('#again').onclick=()=>sample(data)};
+ $('#public').onclick=()=>{modal(label+' · Демо','Выберите площадку',options(maps)+'<button class="link" id="again">Назад</button>');optionsClick(i=>result('Переход на '+maps[i]));$('#again').onclick=()=>sample(data)}
 }
-$('#sample').onclick=sample;
-const count=$('#count'),range=$('#range'),calc=$('#estimate'),plan={place:null,goal:null},goals=['Собирать отзывы гостей','Сравнивать филиалы','Вести клиентов агентства'];
-let amount=2;
+$('#sample').onclick=()=>sample();
+const count=$('#count'),range=$('#range'),calc=$('#estimate');
+const goals=['Собирать отзывы гостей','Сравнивать филиалы','Вести клиентов агентства'];
+const labels=industries.map(x=>x[0]).concat('Другой бизнес');
+let amount=1,configured=false,plan={place:null,goal:null},draftPlan=null;
 function tariff(n){
  const multi=n>5,base=n===1?3000:multi?10000:5000;
- return {name:n===1?'Старт':multi?'Сеть':'Бизнес',cost:(multi?'от ':'')+num(base)+' ₽',unit:(multi?'от ':'')+num(Math.round(base/n))+' ₽',details:n===1?'Страница заведения, QR-код и базовая статистика.':multi?'Стоимость и состав услуг зависят от числа адресов. Уточните условия для сети.':'До пяти адресов, оформление страницы и аналитика по филиалам.'}
+ return {name:n===1?'Старт':multi?'Сеть':'Бизнес',cost:(multi?'от ':'')+num(base)+' ₽',unit:num(Math.round(base/n))+' ₽',details:n===1?'Одна точка. Страница заведения, QR-код и базовая статистика.':multi?'Включает сопровождение сети. Стоимость зависит от числа адресов и состава работ. Итог уточнит команда.':'До пяти адресов, оформление страницы под ваш бренд и аналитика по филиалам.'}
+}
+function advice(n,g){
+ if(g===2)return 'Согласуйте с первым клиентом площадки и дату разбора отчёта. Условия работы с несколькими компаниями обсуждаются отдельно.';
+ if(g===1)return n>1?'Сравните оценки филиалов за одну неделю. Проверьте, сколько ответов собрал каждый адрес.':'Пока у вас один адрес, сравните две недели. Сравнение филиалов появится в плане после добавления второго адреса.';
+ return 'Подготовьте ссылки на карточки заведения и выберите, кто будет разбирать сообщения гостей.'
 }
 function recap(){
- const t=tariff(amount);
- const org=plan.place==null?'':(industries[plan.place]?.[0]||'Другой бизнес')+' · ';
- const intent=plan.goal===null?'':['Сбор отзывов','Сравнение филиалов','Проект агентства'][plan.goal]+' · ';
- $('#recap').textContent=intent+org+'Адресов — '+amount+'. '+(plan.goal===2?'Обсудите с командой условия для нескольких клиентов.':'Тариф «'+t.name+'» — '+t.cost+' в месяц.');
+ const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
+ $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
+ $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Обсудите с командой, где предложить QR-код гостям и как получать их сообщения.';
+ $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
+ const info=$('#briefPlan');info.hidden=!configured;
+ info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
+ $('#adjust').textContent=configured?'Изменить план':'Подобрать план';
 }
-function price(v){
- amount=Math.min(1000,Math.max(1,Math.trunc(+v)||1));count.value=amount;range.value=Math.min(50,amount);
- all('[data-sign]').forEach(b=>b.disabled=amount===1&&b.dataset.sign==='-1'||amount===1000&&b.dataset.sign==='1');
- all('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===amount));
- const t=tariff(amount);
- calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(amount>1?'В среднем '+t.unit+' за адрес. ':'')+t.details+'</p>';
- $('#limit').textContent=amount>50?'Для сети свыше 50 адресов введите точное число выше.':'От 1 до 1 000 адресов. Точное число можно ввести выше.';
- recap()
+$('#copyPlan').onclick=async()=>{
+ const text=['REVMAP',$('#recap').innerText,$('#briefPlan').innerText,industries[plan.place]?.[2], 'https://revmap.ru/#lead'].filter(Boolean).join('\n');
+ try{await navigator.clipboard.writeText(text);$('#copyStatus').textContent='План скопирован'}catch{
+ modal('Ваш план','Сохраните для разговора','<textarea aria-label="План подключения" rows="7" readonly></textarea>');const field=$('#content textarea');field.value=text;field.select()
+ }
+};
+function quote(n,user=true,sliding=false){
+ if(user)configured=true;
+ amount=n;count.value=n;count.setAttribute('aria-invalid','false');
+ const hi=sliding?Number(range.max):(n>50?1000:50);
+ range.max=hi;range.value=n;range.setAttribute('aria-valuetext',String(n));range.style.setProperty('--at',(n-1)/(hi-1)*100+'%');
+ all('[data-sign]').forEach(b=>b.disabled=n===1&&b.dataset.sign==='-1'||n===1000&&b.dataset.sign==='1');
+ all('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===n));
+ const t=tariff(n);
+ const last=calc.querySelector('h3')?.textContent;
+ calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(n>1&&n<=5?'В среднем '+t.unit+' за адрес. ':'')+t.details+'</p>';
+ if(last&&last!==t.name)enter(calc);
+ $('#limit').textContent='Введите от 1 до 1 000 адресов. Ползунок до '+num(hi)+'.';
+ $('#cost .actions').hidden=false;recap()
 }
-$('#presets').innerHTML=[1,2,5,10,25].map(n=>'<button class="pill" data-count="'+n+'">'+n+'</button>').join('');
-all('[data-count]').forEach(b=>b.onclick=()=>price(b.dataset.count));
-all('[data-sign]').forEach(b=>b.onclick=()=>price(amount+Number(b.dataset.sign)));
-count.oninput=()=>{if(count.value&&count.validity.valid)price(count.value);else $('#limit').textContent='Введите целое число от 1 до 1 000.'};
-count.onblur=()=>price(count.value||amount);
+function readCount(){
+ if(!count.validity.valid||!count.value||!/^[0-9]+$/.test(count.value)){
+  count.setAttribute('aria-invalid','true');
+  $('#limit').textContent='Введите целое число от 1 до 1 000.';
+  calc.innerHTML='<h3>Уточните число адресов</h3><p>Выберите готовый вариант или исправьте число.</p>';
+  $('#cost .actions').hidden=true;all('[data-sign]').forEach(b=>b.disabled=false);all('[data-count]').forEach(b=>b.setAttribute('aria-pressed','false'));return;
+ }
+ quote(+count.value)
+}
+$('#presets').innerHTML=[1,2,5,10,50].map(n=>'<button class="pill" data-count="'+n+'">'+n+'</button>').join('');
+all('[data-count]').forEach(b=>b.onclick=()=>quote(Number(b.dataset.count)));
+all('[data-sign]').forEach(b=>b.onclick=()=>quote(Math.min(1000,Math.max(1,amount+Number(b.dataset.sign)))));
+count.oninput=readCount;
 count.onkeydown=e=>{if(e.key==='Enter')count.blur()};
-range.oninput=()=>price(range.value);price(2);
-function options(items,active=-1){return '<div class="options">'+items.map((v,i)=>'<button data-option="'+i+'" '+(i===active?'aria-pressed="true"':'')+'>'+v+link+'</button>').join('')+'</div>'}
+range.oninput=()=>quote(+range.value,true,true);
+quote(1,false);
+$('#toLead').onclick=()=>{configured=true;if(plan.place===null&&placeTouched)plan.place=place;recap()};
+function options(items,active=-1){return '<div class="options">'+items.map((v,i)=>'<button data-option="'+i+'" aria-pressed="'+(i===active)+'">'+v+link+'</button>').join('')+'</div>'}
 function optionsClick(cb){all('[data-option]').forEach(b=>b.onclick=()=>cb(+b.dataset.option))}
+function begin(goal=plan.goal,industry=placeTouched?place:plan.place,step=0){
+ draftPlan={goal,place:industry,count:amount};quiz(step)
+}
 function quiz(i){
- const t=tariff(amount),labels=industries.map(x=>x[0]).concat('Другой бизнес'),back='<button id="back" class="link">Назад</button>';
- if(i===0){modal('План запуска · 1 из 3','Что вы хотите сделать?',options(goals,plan.goal));optionsClick(k=>{plan.goal=k;quiz(1)})}
+ const d=draftPlan,back='<button id="back" class="link">Назад</button>';
+ if(i===0){
+ modal('План запуска · 1 из 3','Что вы хотите сделать?',options(goals,d.goal));
+ optionsClick(k=>{d.goal=k;quiz(1)})
+ }
  if(i===1){
- modal('План запуска · 2 из 3',plan.goal===2?'Кого подключим первым?':'Что у вас за бизнес?',options(labels,plan.place)+back);
- optionsClick(k=>{plan.place=k;quiz(2)});$('#back').onclick=()=>quiz(0)
+ modal('План запуска · 2 из 3',d.goal===2?'Кого подключим первым?':'Что у вас за бизнес?',options(labels,d.place)+back);
+ optionsClick(k=>{d.place=k;quiz(2)});$('#back').onclick=()=>quiz(0)
  }
  if(i===2){
- modal('План запуска · 3 из 3','Сколько адресов подключим?','<p>Укажите число для одной компании.</p><input id="number" aria-label="Число адресов" type="number" inputmode="numeric" min="1" max="1000" required value="'+amount+'"><div class="actions"><button class="btn" id="next">Показать план</button>'+back+'</div>');
- $('#next').onclick=()=>{if(!$('#number').reportValidity())return;price($('#number').value);quiz(3)};$('#back').onclick=()=>quiz(1)
+ modal('План запуска · 3 из 3','Сколько адресов подключим?','<p>'+(d.goal===2?'Для первого клиента укажите число адресов одной компании.':'Число из калькулятора можно изменить.')+'</p><input id="number" aria-label="Число адресов" type="number" inputmode="numeric" min="1" max="1000" required value="'+d.count+'"><div class="actions"><button class="btn" id="next">Показать план</button>'+back+'</div>');
+ const field=$('#number');
+ field.oninput=()=>{if(field.validity.valid)d.count=+field.value};
+ $('#next').onclick=()=>{if(!field.reportValidity())return;d.count=+field.value;quiz(3)};$('#back').onclick=()=>quiz(1)
  }
  if(i===3){
- const example=industries[plan.place],ag=plan.goal===2;
- modal('Ваш план · '+labels[plan.place],ag?'Пробный запуск у одного клиента':'Тариф «'+t.name+'»','<p>Адресов — '+amount+'. Ориентир для одной компании — '+t.cost+' в месяц.</p><p>'+(example?example[2]:'Выберите место для QR-кода рядом с кассой.')+'</p><p>'+(ag?'Согласуйте с клиентом один адрес и период для первого отчёта.':plan.goal===1?'Сравните оценки и число ответов за один период по каждому адресу.':'Подготовьте ссылки на карточки и согласуйте получателя сообщений.')+'</p><div class="actions"><button id="finish" class="btn">К заявке '+link+'</button>'+back+'</div>');
- $('#finish').onclick=()=>{recap();dialog.close();go('#connect')};$('#back').onclick=()=>quiz(2)
+ const example=industries[d.place],ag=d.goal===2,t=tariff(d.count);
+ modal('Ваш план · '+labels[d.place],ag?'Пилот у первого клиента':'Тариф «'+t.name+'»','<p>Адресов — '+d.count+'. Для одной компании — '+t.cost+' в месяц.</p><p>'+(example?example[2]:'Выберите место для QR-кода рядом с кассой.')+'</p><p>'+advice(d.count,d.goal)+'</p><div class="actions"><button id="finish" class="btn">К заявке '+link+'</button>'+back+'</div>');
+ $('#finish').onclick=()=>{plan={goal:d.goal,place:d.place};placeTouched=false;quote(d.count);dialog.close();go('#connect')};$('#back').onclick=()=>quiz(2)
  }
 }
-$('#quiz').onclick=$('#adjust').onclick=()=>{if(plan.place==null&&place)plan.place=place;quiz(0)};
-$('[data-agency]').onclick=()=>{plan.goal=2;plan.place=null;recap()};
-$('#brief').onclick=()=>{
- const rows=cafes.map((title,i)=>{let d=stats(i);return title+' — '+d.avg+' из 5. Оценок — '+d.n+', сообщений — '+d.letters+', переходов на карты — '+d.clicks+'.'});
- const brief=['Кафе «Линия» · '+week.selectedOptions[0].text+' · Учебные данные',...rows,'На встрече обсудим, что пишут гости на Садовой и какие изменения стоит проверить через неделю. Переходы на карты не подтверждают публикации.'];
- modal('Пример отчёта для клиента',brief[0],brief.slice(1).map(s=>'<p>'+s+'</p>').join('')+'<div class="actions"><button class="btn" id="save">Скачать TXT ↓</button><button class="link" id="compare">Открыть аналитику</button></div>');
- $('#save').onclick=()=>{let a=document.createElement('a');a.download='REVMAP-week.txt';a.href=URL.createObjectURL(new Blob(['\ufeff'+brief.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
- $('#compare').onclick=()=>{dialog.close();go('#report')}
-};
+$('#quiz').onclick=()=>begin();
+$('#adjust').onclick=()=>begin(plan.goal,plan.place??(placeTouched?place:null));
+$('[data-agency]').onclick=e=>{e.preventDefault();begin(2,plan.place,1)};
+const lead=$('#connect a.btn'),destination=new URL(lead.href);
+for(const id of ['utm_source','utm_medium','utm_campaign','utm_content']){
+ const p=new URLSearchParams(location.search).get(id);
+ if(p&&/^[a-zа-яё0-9._ -]{1,85}$/i.test(p)&&!/[0-9]{10}/.test(p))destination.searchParams.set(id,p)
+}
+lead.href=destination.href;
+function weekPrint(){
+ const head=week.selectedOptions[0].text,now=+week.value;
+ const view=cafes.map((name,i)=>{
+  const x=stats(i),delta=change(i);
+  const discussion=[['Где утром скапливаются заказы на завтрак?','Сколько времени проходит от приготовления кофе до подачи?'],['В какие часы заняты все места у окна?','Как часто гости спрашивают безлактозное молоко?']][now][i];
+  const bars=x.b.map((v,j)=>'<div>'+(j+1)+' ★<i style="border-width:'+Math.max(0,v/Math.max(...stats(0).b,...stats(1).b)*18)+'mm"></i>'+v+'</div>').join('');
+  return '<section><h3>'+name+' <b>'+x.avg+' ★</b></h3><p>Оценок — '+x.n+' · Сообщений — '+x.letters+' · Переходов — '+x.clicks+'</p><p>'+delta+'</p><div class="histPrint">'+bars+'</div><p>'+x.reason+'</p><p><b>'+discussion+'</b></p></section>'
+ }).join('');
+ const title='Кафе «Линия» · '+head;
+ const template='<div class="clientReport">'+view+'<small>Учебные данные. '+(now?'Показана первая неделя и её сопоставление со второй.':'В цифрах учтены действия в демо.')+' На графике и в сводке — оценки REVMAP. Переходы не подтверждают публикаций. Тексты гостей из демо в выгрузку не входят.</small></div>';
+ const reportTitle='REVMAP · '+title;
+ modal('Отчёт для клиента',title,template+'<div class="actions"><button class="btn" id="print">Печать / PDF</button><button class="link" id="save">Скачать TXT</button><button class="link" id="compare">К аналитике</button></div>');
+ $('#save').onclick=()=>{const a=document.createElement('a');a.download='REVMAP-week.txt';a.href=URL.createObjectURL(new Blob(['\ufeff'+reportTitle+'\n\n'+$('.clientReport').innerText],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+ $('#compare').onclick=()=>{dialog.close();go('#report')};
+ $('#print').onclick=()=>{
+  $('#printReport').innerHTML='<img width="184" src="../assets/Revmap-black.svg" alt="REVMAP"><h2>'+title+'</h2>'+template;
+  dialog.close();document.body.classList.add('printing');window.print()
+ }
+}
+addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+$('#brief').onclick=weekPrint;
+$('#exportWeek').onclick=weekPrint;
+
 $('#questions').innerHTML=questions.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
 if(!motion.matches&&matchMedia('(hover:hover) and (pointer:fine)').matches){
  const mark=$('.agency img'),panel=$('.agency');
@@ -242,6 +330,13 @@ if(!motion.matches&&matchMedia('(hover:hover) and (pointer:fine)').matches){
 const reveal=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){if(!motion.matches)e.target.animate([{transform:'translateY(25px)',opacity:.25},{transform:'none',opacity:1}],{duration:660,easing:'cubic-bezier(.2,.72,.2,1)'});reveal.unobserve(e.target)}},{threshold:.06});
 all('.spread,.compare article,.agency .wrap,.steps article,.contact .wrap,.calc').forEach(el=>reveal.observe(el));
 const query=new URLSearchParams(location.search);
+const analytics=(event,context={})=>document.dispatchEvent(new CustomEvent('revmap:stage',{detail:{event,...context}}));
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button,a');if(!el)return;
+ const ev=el.matches('[data-play]')?'demo_start':el.matches('[data-submit],[data-to]')?'demo_action':el.matches('#finish')?'plan_confirm':el===lead?'lead_form_open':el.matches('[href="#report"],[data-results]')?'report_open':null;
+ if(ev)analytics(ev)
+});
+
 if(/^[01]$/.test(query.get('c'))){startCafe(+query.get('c'));requestAnimationFrame(()=>go('#demo',true))}
 else if(/^[1-4]$/.test(query.get('s'))){choosePlace(+query.get('s'));requestAnimationFrame(()=>{go('#places',true);sample()})}
 
