@@ -217,6 +217,10 @@ function advice(n,g){
  return 'Подготовьте ссылки на карточки заведения и выберите, кто будет разбирать сообщения гостей.'
 }
 function recap(){
+ const contact=$('#connect'),visual=plan.place>0&&plan.place<industries.length;
+ contact.classList.toggle('chosen',visual);
+ if(visual)contact.style.setProperty('--scene','url("media/industry'+plan.place+'.webp")');
+ else contact.style.removeProperty('--scene');
  const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
  $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
  $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Обсудите с командой, где предложить QR-код гостям и как получать их сообщения.';
@@ -261,7 +265,7 @@ count.oninput=readCount;
 count.onkeydown=e=>{if(e.key==='Enter')count.blur()};
 range.oninput=()=>quote(+range.value,true,true);
 quote(1,false);
-$('#toLead').onclick=()=>{configured=true;if(plan.place===null&&placeTouched)plan.place=place;recap()};
+$('#toLead').onclick=()=>{configured=true;if(placeTouched){plan.place=place;placeTouched=false}recap()};
 function options(items,active=-1){return '<div class="options">'+items.map((v,i)=>'<button data-option="'+i+'" aria-pressed="'+(i===active)+'">'+v+link+'</button>').join('')+'</div>'}
 function optionsClick(cb){all('[data-option]').forEach(b=>b.onclick=()=>cb(+b.dataset.option))}
 function begin(goal=plan.goal,industry=placeTouched?place:plan.place,step=0){

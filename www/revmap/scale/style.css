@@ -494,3 +494,15 @@ h1{letter-spacing:-.054em}
  #printReport h2{margin-top:10mm}
  #printReport p{font-size:12pt}
 }
+
+/* Repeat the selected venue only after confirmation. */
+.contact.chosen{position:relative;isolation:isolate;background:var(--paper)}
+.contact.chosen::before{content:'';position:absolute;z-index:-1;inset:0 0 0 34%;background:linear-gradient(90deg,var(--paper) 7%,transparent 48%),var(--scene) 58% center/cover no-repeat}
+@media(min-width:701px) and (max-width:1080px){
+ .contact.chosen::before{left:44%;background-image:linear-gradient(90deg,var(--paper) 4%,transparent 53%),var(--scene);background-position:center,71% center}
+ #connect .actions{max-width:50vw;gap:1rem}
+ #connect h2{max-width:48vw;font-size:5.15vw}
+}
+@media(max-width:700px){
+ .contact.chosen::before{inset:auto 0 0;height:70vw;background:linear-gradient(var(--paper),transparent 16%),var(--scene) 63% center/cover no-repeat}
+}
