@@ -2,21 +2,23 @@
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),motion=matchMedia('(prefers-reduced-motion: reduce)');
 const mobile=matchMedia('(max-width:960px)'),topbar=$('header'),menu=$('#menu'),dialog=$('#modal'),film=$('#movie'),video=$('video');
 const link='<i class="arr"></i>',num=n=>n.toLocaleString('ru-RU').replace(/(\d)(?=(\d{3})+$)/g,'$1 ');
-const cafes=['Садовая, 8','Мира, 12'],replies=['Ждали завтрак полчаса.','Кофе принесли холодным.'],maps=['Яндекс Карты','2ГИС','Zoon'];
+const route=JSON.parse($('#context').textContent), sector=route.index, doc=route.data, root=route.root;
+const conn=navigator.connection;
+const frugal=Boolean(conn&&(conn.saveData||conn.downlink<2||/2g|3g/.test(conn.effectiveType)));
+if(frugal)document.body.classList.add('economy');
+const near=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){
+ const el=entry.target;
+ if(el.dataset.src)el.src=root+'media/'+el.dataset.src+(frugal||mobile.matches?'-light':'')+'.webp';
+ el.classList.add('near');near.unobserve(el)
+}}, {rootMargin:frugal?'40px':'360px'});
+all('[data-src],#connect').forEach(n=>near.observe(n));
+const cafes=['Садовая, 8','Мира, 12'],replies=doc.slice(9,11),maps=['Яндекс Карты','2ГИС','Zoon'];
 const industries=[
  ['Кафе','Вместе со счётом','Поставьте табличку на стол. Гость сможет написать о визите, пока ждёт расчёта.','Как прошёл визит?',69],
  ['Салон','У зеркала мастера','Попросите оценить стрижку, когда клиент увидит результат.','Как вам стрижка?',65],
  ['Клиника','На стойке регистрации','После приёма спросите, удобно ли было записаться. Медицинские данные для этого не нужны.','Как прошла запись?',67],
  ['Автосервис','При выдаче ключей','Предложите оценить, насколько понятно мастер объяснил работу и стоимость.','Как вам сервис?',66],
  ['Отель','При выезде','Пока гость возвращает ключ, предложите рассказать, как прошла поездка.','Как вам проживание?',66]
-];
-const questions=[
- ['У меня одно заведение. Мне подойдёт?','Да. Начните с QR-кода для одного адреса. Проверьте, где гостю удобнее его заметить — у кассы, на столе или вместе с заказом.'],
- ['Гостю нужно устанавливать приложение?','Страница REVMAP открывается в браузере по QR-коду или ссылке. Для публикации отзыва площадка может попросить войти в аккаунт.'],
- ['Кто увидит сообщение в кафе?','Его получает команда заведения. На картах такое сообщение не появляется. Получателей и способ связи согласуйте при подключении.'],
- ['Переход на карты считается отзывом?','Нет. REVMAP учитывает нажатие на ссылку. Публикация и модерация отзыва происходят на выбранной площадке.'],
- ['Можно посмотреть отчёт до подключения?','Да. В демо доступны два кафе и две недели. Все цифры учебные. Ваши сообщения остаются в этой вкладке до обновления страницы.'],
- ['Что понадобится для заявки?','На сайте REVMAP укажите имя, телефон, название бизнеса и город. Для настройки подготовьте адреса и ссылки на карточки ваших заведений.']
 ];
 function toggle(v){topbar.classList.toggle('open',v);menu.setAttribute('aria-expanded',v)}
 menu.onclick=()=>toggle(!topbar.classList.contains('open'));
@@ -31,6 +33,19 @@ const weeks=[
  [[ [2,3,6,26,47],11,37,'В сообщениях трижды упомянули долгое ожидание завтрака. Стоит проверить утреннюю смену.'],[[0,1,2,14,90],8,29,'Гости хвалят бариста. В одном сообщении пожаловались на остывший кофе.']],
  [[ [1,1,4,16,52],7,32,'В двух сообщениях попросили добавить больше мест у окна.'],[[1,1,2,10,69],9,33,'Два гостя попросили добавить безлактозное молоко.']]
 ];
+for(let w=0;w<2;w++)for(let i=0;i<2;i++)weeks[w][i][3]=doc[11+w*2+i];
+if(sector){
+ const samples=[
+  [[[2,2,4,14,30],6,21],[[1,1,1,8,56],4,17]],
+  [[[3,3,5,23,45],12,31],[[1,2,3,16,63],10,22]],
+  [[[2,3,5,11,28],8,20],[[0,0,2,10,42],5,18]],
+  [[[4,1,5,30,57],15,43],[[1,1,3,20,81],11,39]]
+ ][sector-1];
+ for(let i=0;i<2;i++){
+  weeks[0][i].splice(0,3,...samples[i]);
+  weeks[1][i].splice(0,3,[1,1,2+i,8+sector,34+sector*5+i*6],5+sector+i,22+sector*2+i);
+ }
+}
 const records=[[],[]],week=$('#week');
 let selected=0,branch=0,rating=0,draft='',step='guest',place=0;
 function stats(i,w=+week.value){
@@ -45,7 +60,7 @@ function change(i){
  return '1–7 дек. · '+b.avg+' → 8–14 дек. · '+a.avg+' ('+(n>0?'+':'')+n.toFixed(1).replace('.',',')+')'
 }
 function report(){
- const d=stats(branch);
+ const d=stats(branch);updateAtlas(d);
  $('#branches').innerHTML=cafes.map((c,i)=>{const x=stats(i);return '<button class="branch" data-branch="'+i+'" aria-pressed="'+(branch===i)+'"><strong>'+c+'<span>'+x.avg+' ★</span></strong><small>Оценки '+x.n+' · Сообщения '+x.letters+' · Переходы '+x.clicks+'</small></button>'}).join('');
  $('#graphHead').innerHTML='<b>'+cafes[branch]+'</b> · Распределение оценок';
  $('#bars').innerHTML=d.b.map((n,i)=>'<div class="col">'+n+'<i style="height:'+Math.max(.05,n*6.6/Math.max(...d.b))+'rem;animation-delay:'+i*50+'ms"></i>'+(i+1)+' ★</div>').join('');
@@ -54,28 +69,29 @@ function report(){
  $('#insight').innerHTML='<b>'+change(branch)+'</b><p>'+d.reason+'</p>';
  const arrow=stats(0,0),prior=stats(0,1);
  const decline=Number(arrow.avg.replace(',','.'))<Number(prior.avg.replace(',','.'));
- $('#report h2').innerHTML=decline?'Где упали<br>оценки гостей?':'Как менялись<br>оценки гостей?';
+ $('#report h2').innerHTML=decline?'Где упали<br>оценки?':'Как менялись<br>оценки?';
 }
 week.onchange=report;
 $('#branches').onclick=e=>{const b=e.target.closest('[data-branch]');if(b){branch=+b.dataset.branch;report();$('[data-branch="'+branch+'"]').focus({preventScroll:true})}};
 function stars(){return '<div class="stars" role="group" aria-label="Ваша оценка">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' из 5" data-star="'+n+'" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 15.2 8.4 22.5 9.4 17.2 14.6 18.5 22 12 18.4 5.5 22 6.8 14.6 1.5 9.4 8.8 8.4Z"/></svg></button>').join('')+'</div>'}
 function rate(root,n){root.querySelectorAll('[data-star]').forEach((b,i)=>{b.setAttribute('aria-pressed',n===i+1);b.classList.toggle('on',n>i)})}
-const stage=$('#stage'),addr=()=>cafes[selected]+' · Стол '+(selected?3:7),score=()=>rating?rating+' из 5':'Без оценки';
+const stage=$('#stage'),addr=()=>cafes[selected]+' · '+doc[7+selected],score=()=>rating?rating+' из 5':'Без оценки';
 function render(s='guest'){
  step=s;const manager=s==='manager';
  $('.demoRight').classList.toggle('manager',manager);
  $('#role').textContent=manager?'Демо · Управляющий':'Демо · Гость';
- $('#table').src='media/table'+selected+'.webp';
+ const asset=root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp';
+ if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  all('[data-cafe]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
  let html='<p class="micro">'+addr()+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
- if(s==='guest')html+='<h2>Как прошёл визит?</h2><p>Оцените визит и выберите, куда написать. Дальше вы увидите результат в отчёте управляющего.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать в кафе</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется.</p><button class="example" data-quick><span>Попробовать с примером</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
- if(s==='write')html+='<h2>Что запомнилось?</h2><p>Пример личного сообщения для команды кафе.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение в кафе" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
+ if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Оцените визит и выберите, куда написать. Дальше вы увидите результат в отчёте управляющего.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать лично</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется.</p><button class="example" data-quick><span>Попробовать с примером</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
+ if(s==='write')html+='<h2>Что запомнилось?</h2><p>Пример личного сообщения для команды.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение команде" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
  if(s==='maps')html+='<h2>Куда перейти?</h2><p>В демо покажем, как управляющий увидит переход. Сайт площадки не откроется.</p><div class="options">'+maps.map((m,i)=>'<button data-to="'+i+'">'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
  const v=records[selected].at(-1);
- const response=v.text===replies[selected]?(selected?'Можно уточнить у бариста, сколько времени проходит от приготовления до подачи.':'Управляющий может сверить время заказа на кухне и обсудить утреннюю смену.'):'Управляющий видит, из какого кафе пришло сообщение, и может обсудить его со сменой.';
- html+='<h2>'+(v.text?'Сообщение в кафе':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Сравнить два кафе '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
+ const response=v.text===replies[selected]?doc[15+selected]:'Команда видит обращение по адресу '+cafes[selected]+'. Сопоставьте его с другими сообщениями за неделю.';
+ html+='<h2>'+(v.text?'Сообщение команде':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Увидеть в сети '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
  }
  stage.innerHTML=html;
  if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
@@ -106,10 +122,10 @@ stage.onclick=e=>{
  if('write' in a)render('write');
  if('maps' in a)render('maps');
  if('return' in a)render();
- if('fill' in a){const field=$('textarea');field.value=replies[selected];field.oninput();field.focus();return}
+ if('fill' in a){const field=stage.querySelector('textarea');field.value=replies[selected];field.oninput();field.focus();return}
  if('submit' in a)commit('');
  if('to' in a)commit(maps[+a.to]);
- if('results' in a){week.value='0';branch=selected;report();go('#report');return}
+ if('results' in a){week.value='0';branch=selected;report();go('#network');if(atlas.classList.contains('lit'))illuminate();return}
  const title=stage.querySelector('h2');title.tabIndex=-1;title.focus({preventScroll:true});
  if(mobile.matches)go('.demoRight');
 };
@@ -133,7 +149,7 @@ function finishFlight(){
  })
 }
 function endFilm(){
- if(!film.open)return;clearTimeout(filmTimer);video.pause();film.close();closing=false;film.classList.remove('landing');[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage)
+ if(!film.open)return;clearTimeout(filmTimer);video.pause();film.close();video.removeAttribute("src");video.load();closing=false;film.classList.remove('landing');[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage)
 }
 function heroSelect(i){
  all('[data-pick-cafe]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pickCafe===i));
@@ -147,34 +163,78 @@ all('[data-pick-cafe]').forEach(b=>b.onclick=()=>{
  branch=i;report()
 });
 const city=$('.fullCity');
+city.src=(sector?root+'media/industry'+sector+'.webp':mobile.matches||frugal?root+'media/city-light.webp':root+'../assets/city.webp');
+
 if(city.decode)city.decode().then(()=>city.classList.add('ready')).catch(()=>{});else city.onload=()=>city.classList.add('ready');
 function play(i){
  if(film.open)return;
- startCafe(i);if(motion.matches||navigator.connection?.saveData){go('#demo');return}
- video.style.setProperty('--x','50%');video.src='media/'+(i?'mira':'sadovaya')+'.mp4';
+ startCafe(i);const net=navigator.connection;
+ const slow=net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<2);
+ if(motion.matches||slow||!route.film){go('#demo');return}
+ video.style.setProperty('--x',sector?'65%':'50%');const lite=mobile.matches||(net&&net.downlink<8);
+ video.src=root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4';
  film.showModal();
  film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
  video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
- filmTimer=setTimeout(()=>{if(video.currentTime<0.2)endFilm()},5500);
+ let last=0,stalled=performance.now();
+ function watch(){ if(!film.open||closing)return;
+ if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
+ if(performance.now()-stalled>2200){endFilm();return}
+ filmTimer=setTimeout(watch,250)}watch();
  video.play().catch(endFilm);
- function pan(){if(!film.open)return;const f=Math.min(1,Math.max(0,(video.currentTime-2.65)/2.2));video.style.setProperty('--x',(50+18*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
+ function pan(){if(!film.open)return;const f=Math.min(1,Math.max(0,(video.currentTime-2.65)/2.2));video.style.setProperty('--x',(sector?65:50+18*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
 }
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
 all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play));
 $('[data-replay]').onclick=()=>play(selected);
+const atlas=$('#network'),district=$('#district');
+function updateAtlas(d){
+ const last=d.last;
+ const active=cafes[branch],impact=last?(last.stars?'+'+1+' оценка · ':'')+(last.text?'+1 сообщение':'+1 переход'):'';
+ $('#focusName').textContent=active+'  /  '+d.avg+' ★';
+ $('#focusTitle').textContent=last?.text?'«'+last.text+'»':last?.map?'Переход в '+last.map:d.reason;
+ $('#focusTitle').classList.toggle('long',$('#focusTitle').textContent.length>85);
+ $('#focusNext').textContent=last?impact+' · '+(last.map?'Проверить публикацию можно на самой площадке.':last.text===replies[branch]?doc[15+branch]:'Обсудите сообщение с командой этого адреса.'):doc[15+Number(week.value)*2+branch];
+ const size=stats(0).n+stats(1).n;
+ $('#netTotal').textContent=size;
+ $('#netPeriod').textContent=week.selectedOptions[0].text;
+ atlas.dataset.focus=String(branch);
+ all('[data-point]').forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',branch===i);
+  btn.querySelector('b').textContent=stats(i).avg+' ★';
+ });
+}
+function illuminate(){
+ atlas.classList.add('lit');
+ if(!motion.matches){
+  const path=$('.routeStroke'),curve=path.getTotalLength();
+  path.animate([{strokeDasharray:curve,strokeDashoffset:branch?-curve:curve},{strokeDasharray:curve,strokeDashoffset:0}],{duration:1200,easing:'cubic-bezier(.33,.13,.16,1)'});
+  $('#focusCopy').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:470,easing:'ease-out'});
+ }
+}
+new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {threshold:.16}).observe(atlas);
+all('[data-point]').forEach(btn=>btn.onclick=()=>{branch=+btn.dataset.point;report();illuminate()});
+$('#swapPoint').onclick=()=>{branch=1-branch;report();illuminate()};
+$('#replayNet').onclick=()=>{atlas.classList.remove('lit');void atlas.offsetWidth;illuminate()};
+
+
 render();report();
 
+
+function utmSearch(){let tags=new URLSearchParams();for(const [k,v] of new URLSearchParams(location.search))if(/^utm_(source|medium|campaign|term|content)$/.test(k)&&/^[a-zа-яё0-9._ -]{1,85}$/i.test(v)&&!/[0-9]{10}/.test(v))tags.set(k,v);return tags.size?"?"+tags:""}
+for(const a of all(".choose a"))a.search=utmSearch();
 let placeTouched=false;
 const tabs=$('#industry'),shots=$('#shots');
 tabs.innerHTML=industries.map((v,i)=>'<button data-place="'+i+'" class="pill">'+v[0]+'</button>').join('');
-shots.innerHTML=industries.map(([title,,,,pos],i)=>'<img loading="lazy" decoding="async" src="media/'+(i?'industry'+i:'table0')+'.webp" alt="'+title+' · Размещение таблички с QR-кодом" style="--focus:'+pos+'%">').join('');
+shots.innerHTML=industries.map(([title,,,,pos],i)=>'<img loading="lazy" decoding="async" src="'+root+'media/'+(i?'industry'+i:'table0')+'.webp" alt="'+title+' · Размещение таблички с QR-кодом" style="--focus:'+pos+'%">').join('');
 function choosePlace(i,user=true){
  if(user)placeTouched=true;
  place=(i+industries.length)%industries.length;
  const [,title,desc]=industries[place];
  all('#shots img').forEach((img,k)=>{img.classList.toggle('active',k===place);img.setAttribute('aria-hidden',k!==place);if(k===place&&scrollY>0)img.loading='eager'});
  all('[data-place]').forEach((btn,k)=>{btn.setAttribute('aria-pressed',k===place);if(place===k)tabs.scrollTo({left:btn.offsetLeft-tabs.clientWidth/2+btn.clientWidth/2,behavior:motion.matches?'instant':'smooth'})});
+ $('#fullStory').href=root+route.slugs[place]+'/'+utmSearch();$('#fullStory').textContent='Весь сценарий · '+industries[place][0];
  $('#counter').textContent='0'+(place+1)+' / 05';
  $('#sceneText').innerHTML='<h3>'+title+'</h3><p>'+desc+'</p>';enter($('#sceneText'))
 }
@@ -183,7 +243,7 @@ all('[data-dir]').forEach(b=>b.onclick=()=>choosePlace(place+Number(b.dataset.di
 let touch;
 $('.gallery').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
 $('.gallery').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)choosePlace(place-Math.sign(dx));touch=null},{passive:true});
-choosePlace(0,false);
+choosePlace(sector,false);
 const box=$('#content');
 function modal(eye,title,html){
  box.innerHTML='<div class="type">'+eye+'</div><h2 id="modalTitle" tabindex="-1">'+title+'</h2>'+html;
@@ -193,20 +253,20 @@ function modal(eye,title,html){
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
 function sample(data={s:0,body:""}){
- if(!place){startCafe(0);go('#demo');return}
+ if(!place){location.assign(root+'cafe/#demo');return}
  const [label,,,question]=industries[place];
  let s=data.s;
  modal(label+' · Демо',question,stars()+'<p class="micro">Выберите канал связи. Ничего не отправляется.</p><div class="options"><button id="direct">Написать лично '+link+'</button><button id="public">Отзыв на картах '+link+'</button></div>');
  rate(box,s);all('#content [data-star]').forEach(b=>b.onclick=()=>{s=s===+b.dataset.star?0:+b.dataset.star;data.s=s;rate(box,s)});
- function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Составить план запуска</button><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=()=>sample();$('[data-pick]').onclick=()=>begin(0,place,1)}
+ function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Составить план запуска</button><a class="link" href="'+root+route.slugs[place]+'/">Полное демо</a><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=()=>sample();$('[data-pick]').onclick=()=>begin(0,place,1)}
  $('#direct').onclick=()=>{modal(label+' · Демо','Напишите команде','<textarea aria-label="Ваше сообщение" placeholder="Без личных данных" maxlength="180"></textarea><div class="actions"><button class="btn" disabled id="letter">Отправить в демо</button><button class="link" id="again">Назад</button></div>');const field=$('#content textarea');field.value=data.body;field.oninput=()=>{data.body=field.value;$('#letter').disabled=!data.body.trim()};field.oninput();$('#letter').onclick=()=>result('Сообщение увидит команда заведения');$('#again').onclick=()=>sample(data)};
  $('#public').onclick=()=>{modal(label+' · Демо','Выберите площадку',options(maps)+'<button class="link" id="again">Назад</button>');optionsClick(i=>result('Переход на '+maps[i]));$('#again').onclick=()=>sample(data)}
 }
-$('#sample').onclick=()=>sample();
+$('#sample').onclick=()=>{if(place===sector){go('#demo');return}sample()};
 const count=$('#count'),range=$('#range'),calc=$('#estimate');
-const goals=['Собирать отзывы гостей','Сравнивать филиалы','Вести клиентов агентства'];
+const goals=['Собирать отзывы','Сравнивать филиалы','Вести клиентов агентства'];
 const labels=industries.map(x=>x[0]).concat('Другой бизнес');
-let amount=1,configured=false,plan={place:null,goal:null},draftPlan=null;
+let amount=1,configured=route.industry,plan={place:route.industry?sector:null,goal:null},draftPlan=null;
 function tariff(n){
  const multi=n>5,base=n===1?3000:multi?10000:5000;
  return {name:n===1?'Старт':multi?'Сеть':'Бизнес',cost:(multi?'от ':'')+num(base)+' ₽',unit:num(Math.round(base/n))+' ₽',details:n===1?'Одна точка. Страница заведения, QR-код и базовая статистика.':multi?'Включает сопровождение сети. Стоимость зависит от числа адресов и состава работ. Итог уточнит команда.':'До пяти адресов, оформление страницы под ваш бренд и аналитика по филиалам.'}
@@ -214,7 +274,7 @@ function tariff(n){
 function advice(n,g){
  if(g===2)return 'Согласуйте с первым клиентом площадки и дату разбора отчёта. Условия работы с несколькими компаниями обсуждаются отдельно.';
  if(g===1)return n>1?'Сравните оценки филиалов за одну неделю. Проверьте, сколько ответов собрал каждый адрес.':'Пока у вас один адрес, сравните две недели. Сравнение филиалов появится в плане после добавления второго адреса.';
- return 'Подготовьте ссылки на карточки заведения и выберите, кто будет разбирать сообщения гостей.'
+ return 'Подготовьте ссылки на карты и выберите, кто будет разбирать сообщения.'
 }
 function recap(){
  const contact=$('#connect'),visual=plan.place>0&&plan.place<industries.length;
@@ -227,6 +287,7 @@ function recap(){
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
  info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
+ $('#summary').textContent=configured?$('#recap').textContent:'Тариф и число адресов обсудим при подключении.';
  $('#adjust').textContent=configured?'Изменить план':'Подобрать план';
 }
 $('#copyPlan').onclick=async()=>{
@@ -296,8 +357,8 @@ function quiz(i){
 $('#quiz').onclick=()=>begin();
 $('#adjust').onclick=()=>begin(plan.goal,plan.place??(placeTouched?place:null));
 $('[data-agency]').onclick=e=>{e.preventDefault();begin(2,plan.place,1)};
-const lead=$('#connect a.btn'),destination=new URL(lead.href);
-for(const id of ['utm_source','utm_medium','utm_campaign','utm_content']){
+const lead=$('#reserve'),destination=new URL(lead.href);
+for(const id of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']){
  const p=new URLSearchParams(location.search).get(id);
  if(p&&/^[a-zа-яё0-9._ -]{1,85}$/i.test(p)&&!/[0-9]{10}/.test(p))destination.searchParams.set(id,p)
 }
@@ -306,18 +367,18 @@ function weekPrint(){
  const head=week.selectedOptions[0].text,now=+week.value;
  const view=cafes.map((name,i)=>{
   const x=stats(i),delta=change(i);
-  const discussion=[['Где утром скапливаются заказы на завтрак?','Сколько времени проходит от приготовления кофе до подачи?'],['В какие часы заняты все места у окна?','Как часто гости спрашивают безлактозное молоко?']][now][i];
+  const discussion=doc[15+now*2+i];
   const bars=x.b.map((v,j)=>'<div>'+(j+1)+' ★<i style="border-width:'+Math.max(0,v/Math.max(...stats(0).b,...stats(1).b)*18)+'mm"></i>'+v+'</div>').join('');
   return '<section><h3>'+name+' <b>'+x.avg+' ★</b></h3><p>Оценок — '+x.n+' · Сообщений — '+x.letters+' · Переходов — '+x.clicks+'</p><p>'+delta+'</p><div class="histPrint">'+bars+'</div><p>'+x.reason+'</p><p><b>'+discussion+'</b></p></section>'
  }).join('');
- const title='Кафе «Линия» · '+head;
+ const title=doc[5]+' · '+head;
  const template='<div class="clientReport">'+view+'<small>Учебные данные. '+(now?'Показана первая неделя и её сопоставление со второй.':'В цифрах учтены действия в демо.')+' На графике и в сводке — оценки REVMAP. Переходы не подтверждают публикаций. Тексты гостей из демо в выгрузку не входят.</small></div>';
  const reportTitle='REVMAP · '+title;
  modal('Отчёт для клиента',title,template+'<div class="actions"><button class="btn" id="print">Печать / PDF</button><button class="link" id="save">Скачать TXT</button><button class="link" id="compare">К аналитике</button></div>');
  $('#save').onclick=()=>{const a=document.createElement('a');a.download='REVMAP-week.txt';a.href=URL.createObjectURL(new Blob(['\ufeff'+reportTitle+'\n\n'+$('.clientReport').innerText],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
  $('#compare').onclick=()=>{dialog.close();go('#report')};
  $('#print').onclick=()=>{
-  $('#printReport').innerHTML='<img width="184" src="../assets/Revmap-black.svg" alt="REVMAP"><h2>'+title+'</h2>'+template;
+  $('#printReport').innerHTML='<img width="184" src="'+root+'../assets/Revmap-black.svg" alt="REVMAP"><h2>'+title+'</h2>'+template;
   dialog.close();document.body.classList.add('printing');window.print()
  }
 }
@@ -325,7 +386,7 @@ addEventListener('afterprint',()=>document.body.classList.remove('printing'));
 $('#brief').onclick=weekPrint;
 $('#exportWeek').onclick=weekPrint;
 
-$('#questions').innerHTML=questions.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
+
 if(!motion.matches&&matchMedia('(hover:hover) and (pointer:fine)').matches){
  const mark=$('.agency img'),panel=$('.agency');
  panel.onpointermove=e=>{const r=panel.getBoundingClientRect();mark.style.translate=((e.clientX-r.left)/r.width-.5)*24+'px '+((e.clientY-r.top)/r.height-.5)*15+'px'};
@@ -333,12 +394,82 @@ if(!motion.matches&&matchMedia('(hover:hover) and (pointer:fine)').matches){
 }
 const reveal=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){if(!motion.matches)e.target.animate([{transform:'translateY(25px)',opacity:.25},{transform:'none',opacity:1}],{duration:660,easing:'cubic-bezier(.2,.72,.2,1)'});reveal.unobserve(e.target)}},{threshold:.06});
 all('.spread,.compare article,.agency .wrap,.steps article,.contact .wrap,.calc').forEach(el=>reveal.observe(el));
+// Static Pages uses the existing REVMAP contact form. A production build can enable /api/leads.
+const form=$('#leadForm'),send=$('#sendLead'),feedback=$('#feedback');
+let busy=false,done=false,lastSubmit=0,caseKey='';
+function showState(message,success=false){
+ feedback.textContent=message;feedback.classList.toggle('ok',success);
+ feedback.focus({preventScroll:true});
+ if(!success)$('#fallback').hidden=false;
+}
+function contactData(){
+ const data=Object.fromEntries(new FormData(form));
+ const params=Object.fromEntries([...destination.searchParams].map(([k,v])=>[k,v]));
+ return {name:data.name.trim(),phone:data.phone.trim(),company:data.company.trim(),city:data.city.trim(),
+ branches:configured?amount:null,role:plan.goal===2?'Агентство':'Представитель бизнеса',
+ industry:labels[plan.place]||'Уточнить',selectedPlan:configured?tariff(amount).name:'Обсудить',
+ goal:goals[plan.goal]||'Подключение',consent:data.consent==='yes',...params};
+}
+function cf7(data){
+ const body=new FormData();
+ const business=[data.company,data.city,data.industry,data.goal,data.branches?'Адресов — '+data.branches:'',data.selectedPlan].filter(Boolean).join(' · ');
+ const fields={_wpcf7:'12',_wpcf7_version:'6.1.6',_wpcf7_locale:'ru_RU',_wpcf7_unit_tag:'wpcf7-f12-p47-o1',_wpcf7_container_post:'47',_wpcf7_posted_data_hash:'',_wpcf7dtx_version:'5.0.6','text-987':data.name,'tel-844':data.phone,'text-554':business,'acceptance-675':'1'};
+ for(const [key,v] of Object.entries(fields))body.append(key,v);
+ for(const [key,v] of Object.entries(data))if(key.startsWith('utm_'))body.append(key.replace('_','-'),v);
+ return body;
+}
+form.addEventListener('input',e=>{if(!busy&&!done){e.target.setCustomValidity('');caseKey=''}});
+form.addEventListener('focusin',()=>analytics('lead_form_open'),{once:true});
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(done||busy||form.elements.website.value)return;
+ const data=contactData();
+ for(const key of ['name','company','city','phone']){
+  if(key==='phone'?!/^\+?[0-9() -]+$/.test(data.phone)||!/^\d{7,15}$/.test(data.phone.replace(/\D/g,'')):data[key].length<2){
+   form.elements[key].setCustomValidity(key==='phone'?'Проверьте номер телефона.':'Введите хотя бы два символа.');form.reportValidity();return
+  }
+ }
+ if(!data.consent||!form.reportValidity())return;
+ if(!navigator.onLine){showState('Нет подключения. Проверьте интернет и отправьте заявку ещё раз.');return}
+ if(Date.now()-lastSubmit<2000)return;
+ lastSubmit=Date.now();busy=true;
+ caseKey=caseKey||crypto.randomUUID();
+ const api=route.channel==='api';
+ const body=api?JSON.stringify({...data,requestId:caseKey}):cf7(data);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ form.querySelector('fieldset').disabled=true;send.disabled=true;send.textContent='Отправляем…';feedback.textContent='';$('#fallback').hidden=true;
+ try{
+  const response=await fetch(api?'/api/leads':'https://revmap.ru/wp-json/contact-form-7/v1/contact-forms/12/feedback',{
+   method:'POST',body,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+   headers:api?{'Content-Type':'application/json'}:{}});
+  const result=await response.json();
+  if(!response.ok||(api?result.accepted!==true:result.status!=='mail_sent'||Number(result.contact_form_id)!==12)){
+   if([400,422,429].includes(response.status)||['validation_failed','mail_failed','spam','acceptance_missing'].includes(result.status)){
+    showState(response.status===429?'Слишком много попыток. Попробуйте позже.':'Форма не приняла заявку. Проверьте данные или используйте запасную форму.');
+    analytics('lead_submit_error');return
+   }
+   throw Error('unknown result')
+  }
+  done=true;form.reset();form.querySelector('fieldset').hidden=true;send.hidden=true;
+  showState('Заявка принята. Команда REVMAP сможет связаться с вами по указанному телефону.',true);
+  analytics('lead_submit_success',{sector:doc[0],plan:data.selectedPlan});
+ }catch{
+  showState('Ответ не получен. Заявка могла дойти. Перед повторной отправкой проверьте связь.');
+  analytics('lead_submit_error');
+ }finally{
+  clearTimeout(timer);busy=false;
+  if(!done){send.disabled=false;send.textContent='Отправить заявку';form.querySelector('fieldset').disabled=false}
+ }
+};
+send.disabled=false;
+
+
 const query=new URLSearchParams(location.search);
 const analytics=(event,context={})=>document.dispatchEvent(new CustomEvent('revmap:stage',{detail:{event,...context}}));
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a');if(!el)return;
- const ev=el.matches('[data-play]')?'demo_start':el.matches('[data-submit],[data-to]')?'demo_action':el.matches('#finish')?'plan_confirm':el===lead?'lead_form_open':el.matches('[href="#report"],[data-results]')?'report_open':null;
- if(ev)analytics(ev)
+ const ev=el.matches('[data-point],#swapPoint')?'branch_compare':el.matches('[data-star]')?'demo_rating_selected':el.matches('#toLead')?'pricing_selected':el.matches('[data-play]')?'demo_start':el.matches('[data-submit],[data-to]')?'demo_action':el.matches('#finish')?'plan_confirm':el===lead?'fallback_open':el.matches('[href="#report"],[data-results]')?'report_open':null;
+ if(ev)analytics(ev,{sector:doc[0]})
 });
 
 if(/^[01]$/.test(query.get('c'))){startCafe(+query.get('c'));requestAnimationFrame(()=>go('#demo',true))}
