@@ -1302,8 +1302,16 @@ function streetSequence(scene){
 
  function sync(now){
   task=0;
-  if(!active||motion.matches)return;
-  const box=scene.getBoundingClientRect(),height=stage.offsetHeight;
+  if(motion.matches)return;
+  const box=scene.getBoundingClientRect();
+  close=box.top<=innerHeight+margin&&box.bottom>=-margin;
+  if(close&&!started)preload();
+  if(box.bottom<=0||box.top>=innerHeight){
+   if(active){active=false;lastTime=0;topbar.classList.remove('cinema')}
+   return
+  }
+  active=true;
+  const height=stage.offsetHeight;
   const raw=clamp(-box.top/Math.max(1,box.height-height));
   const open=smooth(1-box.top/(height*.64));
   stage.style.setProperty('--inset',((1-open)*7).toFixed(2)+'%');
@@ -1316,7 +1324,7 @@ function streetSequence(scene){
   captions(target);render();
   if(target!==goal)change()
  }
- function change(){if(active&&!task&&!motion.matches)task=requestAnimationFrame(sync)}
+ function change(){if(!task&&!motion.matches)task=requestAnimationFrame(sync)}
 
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
@@ -1324,23 +1332,20 @@ function streetSequence(scene){
    stage.style.setProperty('--inset','0%');
    scene.classList.remove('hd');topbar.classList.remove('cinema');
    cuts.forEach(p=>p.classList.remove('current'));previous=-1;captions(1)
-  }else if(close||active){preload();stream.resume();change()}
+  }else{if(close||active)preload();stream.resume();change()}
  }
  for(const event of ['loadedmetadata','loadeddata','canplay','progress','error'])video.addEventListener(event,change);
  poster.addEventListener('load',change);
  video.addEventListener('seeked',()=>{present();change()});
- new IntersectionObserver(([e])=>{
-  close=e.isIntersecting;
-  if(close)preload()
- },{rootMargin:limited?'550px 0px':frugal?'2300px 0px':'4200px 0px'}).observe(scene);
- new IntersectionObserver(([e])=>{
-  active=e.isIntersecting;
-  if(active){preload();change()}else{lastTime=0;topbar.classList.remove('cinema')}
- }).observe(scene);
+ // A cached deep link can enter and leave the viewport within a single
+ // observer delivery. Sample the final layout once per animation frame instead.
+ const margin=limited?550:frugal?2300:4200;
  addEventListener('scroll',change,{passive:true});
- addEventListener('resize',change);
+ for(const event of ['resize','pageshow','load','hashchange'])addEventListener(event,change);
+ document.addEventListener('visibilitychange',change);
+ document.fonts?.ready.then(change);
  motion.addEventListener?.('change',reset);
- reset()
+ reset();change()
 }
 
 if($('#street'))streetSequence($('#street'));
