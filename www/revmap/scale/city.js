@@ -17,20 +17,29 @@
  const lights=view.querySelector('svg.lights');
  const pins=points.map(([x,y,r,face])=>{
    const color=colors[r],group=document.createElementNS(ns,'g');
-   const poly=(p,fill,opacity,stroke='none')=>{
-     const el=document.createElementNS(ns,'polygon');
-     el.setAttribute('points',p.map(v=>v.join(',')).join(' '));
-     el.setAttribute('fill',fill);el.setAttribute('fill-opacity',opacity);
-     el.setAttribute('stroke',stroke);el.setAttribute('stroke-width',1);
-     group.append(el);
+   const add=(parent,name,attrs)=>{
+     const node=document.createElementNS(ns,name);
+     for(const [attr,value] of Object.entries(attrs))node.setAttribute(attr,value);
+     parent.append(node);return node
    };
-   poly(face,color,.26,color);
-   const xy=(u,v)=>[0,1].map(i=>(1-v)*((1-u)*face[0][i]+u*face[1][i])+v*((1-u)*face[3][i]+u*face[2][i]));
-   for(let n=0;n<6;n++){
-    const u=n/6+.032;
-    poly([xy(u,.78),xy(u+.091,.78),xy(u+.091,.96),xy(u,.96)],color,.52);
+   // Feathered reflected light behind the parapet, fading through the window bays.
+   const defs=add(lights,'defs',{});
+   const grad=add(defs,'radialGradient',{id:'aura'+r});
+   for(const [offset,opacity] of [[0,.47],[.45,.21],[1,0]])add(grad,'stop',{offset,'stop-color':color,'stop-opacity':opacity});
+   const [A,B,C,D]=face,angle=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
+   const w=Math.hypot(B[0]-A[0],B[1]-A[1]),u=(A[0]+B[0])/2,v=(A[1]+B[1])/2;
+   const glow=add(group,'g',{transform:'translate('+u+' '+v+') rotate('+angle+')',fill:'url(#aura'+r+')'});
+   add(glow,'ellipse',{cx:0,cy:1,rx:w*.74,ry:31});
+   add(glow,'ellipse',{cx:0,cy:1,rx:w*.61,ry:7,opacity:.96});
+   add(glow,'ellipse',{cx:0,cy:1,rx:w*.52,ry:1.7,fill:'#fffad5',opacity:.63});
+   for(const [a,b] of [[A,D],[B,C]]){
+     add(group,'ellipse',{cx:a[0],cy:a[1]+(b[1]-a[1])*.28,rx:9,ry:(b[1]-a[1])*.56,fill:'url(#aura'+r+')',opacity:.55})
    }
-   group.style.color=color;lights.append(group);
+   for(let j=0;j<6;j++){
+     const t=(j+.5)/6;
+     add(group,'ellipse',{cx:D[0]+(C[0]-D[0])*t,cy:D[1]+(C[1]-D[1])*t-9,rx:10,ry:16,fill:'url(#aura'+r+')',opacity:j%3===1?.3:.72})
+   }
+   lights.append(group);
    const mark=document.createElement('span');
    mark.setAttribute('aria-hidden','true');mark.className='grade grade'+r;
    mark.style.cssText='left:'+x/11.52+'%;top:'+y/6.48+'%;--tone:'+color;
@@ -118,7 +127,12 @@
    dot(0,-11.65+bounce,1.36,1.55,'#635044');dot(.33*d,-11.14+bounce,.8,.85,'#c69c76');
    g.restore()
  }
- const pedestrians=[[486,466,559,505,0,'#414748'],[491,462,555,500,4,'#ad6939'],[597,504,688,442,6,'#673835'],[601,497,677,444,2,'#383f45'],[657,553,732,607,7,'#534a36'],[661,552,730,604,7.56,'#a75f43'],[716,413,821,347,1,'#554537'],[408,407,477,448,5,'#574744'],[498,576,425,633,2,'#474a4e']];
+ const pedestrians=[[486,466,559,505,0,'#414748'],[491,462,555,500,4,'#ad6939'],[597,504,688,442,6,'#673835'],[601,497,677,444,2,'#383f45'],[657,553,732,607,7,'#534a36'],[661,552,730,604,7.56,'#a75f43'],[716,413,821,347,1,'#554537'],[408,407,477,448,5,'#574744'],[498,576,425,633,2,'#474a4e'],
+ [479,457,544,497,1.2,'#354756'],[476,451,544,494,1.52,'#886154'],[432,417,495,452,3.4,'#c2a877'],
+ [598,492,682,436,4.5,'#65767c'],[599,492,682,436,4.92,'#483337'],[589,505,681,445,8.8,'#c99d60'],
+ [645,561,719,613,1.3,'#343a42'],[653,567,718,611,2.73,'#694536'],[669,550,737,596,5.34,'#756137'],
+ [713,415,832,338,6.2,'#603c2d'],[717,408,833,338,6.5,'#b68951'],[480,587,430,630,6.5,'#a6845a'],
+ [484,584,441,620,3,'#372d28'],[403,401,460,438,2,'#715c48'],[403,403,460,437,2.43,'#623c33']];
  // Right-of-way alternates at the crossing. Vehicles enter behind the foreground blocks.
  function draw(t){
   g.clearRect(350,300,540,350);g.save();
@@ -127,7 +141,11 @@
     [1,1,578,0,'saloon',2],[1,-1,547,1.24,'coupe',1],
     [-1,1,577,4,'truck',0],[-1,-1,546,4.95,'saloon',3],
     [1,1,578,7.68,'coupe',5],[1,-1,547,8.25,'truck',4],
-    [-1,1,577,11,'saloon',2],[-1,-1,546,12.12,'coupe',1]
+    [-1,1,577,11,'saloon',2],[-1,-1,546,12.12,'coupe',1],
+    [1,1,578,.97,'saloon',0],[1,-1,547,.41,'coupe',2],
+    [-1,-1,546,3.97,'saloon',4],[-1,1,577,5.16,'truck',3],
+    [1,1,578,8.73,'coupe',2],[1,-1,547,7.1,'truck',0],
+    [-1,1,577,11.99,'saloon',1],[-1,-1,546,11.26,'coupe',5]
   ];
   for(const [axis,d,y,pass,type,i] of flow){
     const dt=(t+21-pass)%14-7;
@@ -138,16 +156,16 @@
   }
   g.restore();
   for(const [x,y,a,b,start,c] of pedestrians){
-    const dist=Math.hypot(a-x,b-y),k=((t+start)*10.2/dist)%2,f=k<1?k:2-k;
+    const dist=Math.hypot(a-x,b-y),k=((t+start)*8.8/dist)%2,f=k<1?k:2-k;
     walker(x+f*(a-x),y+f*(b-y),t+start,(a-x)*(b-y)>0?1:-1,c,y<450?.83:1.06)
   }
   pins.forEach(({mark,group,r},i)=>{
-    const phase=(t+17.4-3.2*i)%16;
+    const phase=(t+29.3-5.4*i)%27;
     const narrow=innerWidth<701;
-    const p=Math.max(0,Math.min(1,phase/.44,((narrow?4.4:5.65)-phase)/.53));
+    const p=Math.max(0,Math.min(1,phase/1.48,((narrow?7.4:8.8)-phase)/1.65));
     const k=p*p*(3-2*p);
-    group.style.opacity=k;mark.style.opacity=k;
-    mark.style.transform='translate(-50%,-100%) translateY('+((1-k)*15-3*Math.sin(Math.min(1,phase/.63)*pi))+'px) scale('+(0.65+k*.35)+')'
+    group.style.opacity=Math.min(1,k*1.65);mark.style.opacity=k;
+    mark.style.transform='translate(-50%,-100%) translateY('+((1-k)*11-1.2*Math.sin(Math.min(1,phase/1.6)*pi))+'px) scale('+(.92+k*.08)+')'
   });
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
