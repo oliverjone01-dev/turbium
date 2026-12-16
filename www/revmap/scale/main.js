@@ -1028,28 +1028,191 @@ else if(/^[1-4]$/.test(query.get('s'))){
 $('.realExample').onclick=()=>modal('Снимок от 16 декабря 2026 года','Страница салона Pandora','<img class="enlarged" width="780" height="1060" src="'+root+'media/pandora-page.jpg" alt="Салон Pandora предлагает оценить визит по пятибалльной шкале"><p class="footnote">Источник — revmap.ru/pandora/. Снимок показан для знакомства с сервисом.</p>');
 
 // Native scrolling is the clock. The low-bandwidth track works without an MP4 decoder.
+// Both files keep the original H.264 frames. Ranges begin on keyframes.
+// The same resource URLs and cache keys are shared by the café and home pages.
+function cornerFilm(video,source,mobileTrack,onFrame){
+ const variant=mobileTrack?'-m':'';
+ const file=new URL(source+variant+'.mp4',document.baseURI).href;
+ const {codec,edges}={"":{"codec":"avc1.64002a","edges":[0,123227,383462,749559,1072815,1422205,1806949,2226956,2711983,3174953,3648284,4120344,4606691,5066337,5508068,5942807,6361082,6728826],"init":782},"-m":{"codec":"avc1.640020","edges":[0,57459,180342,354732,507902,673872,854682,1055969,1288892,1513787,1741980,1973401,2213116,2441801,2660105,2873958,3081780,3266006],"init":783}}[variant];
+ const mime='video/mp4; codecs="'+codec+'"';
+ const parts=Array(edges.length-1).fill(null);
+ const rangeFor=f=>f<10?0:1+Math.floor(f/30);
+ const pending=new Set(),failed=new Set(),queue=[];
+ let cache,wanted=0,last=0,loading=false,disposed=false;
+ let media,buffer,objectURL,blobMode=false,first=true,completed=0;
+ const api=window.MediaSource||window.ManagedMediaSource;
+ const cacheKey=i=>file+'?part='+i;
+ function openStore(){
+  return new Promise(resolve=>{
+   let expired=false;
+   const limit=setTimeout(()=>{expired=true;resolve(null)},400);
+   try{
+    const req=indexedDB.open('revmap-corner-63',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('parts');
+    req.onsuccess=()=>{
+     clearTimeout(limit);
+     const db=req.result;
+     if(expired||disposed){db.close();resolve(null);return}
+     db.onversionchange=()=>db.close();
+     resolve(db)
+    };
+    req.onerror=req.onblocked=()=>{expired=true;clearTimeout(limit);resolve(null)}
+   }catch{clearTimeout(limit);resolve(null)}
+  })
+ }
+ const complete=()=>completed===parts.length;
+ function revoke(){if(objectURL)URL.revokeObjectURL(objectURL)}
+ function setSource(src){
+  revoke();objectURL=URL.createObjectURL(src);
+  video.preload='auto';video.muted=true;video.src=objectURL
+ }
+ function fallback(){
+  if(disposed)return;
+  buffer=null;media=null;queue.length=0;
+  if(!blobMode&&complete()){
+   blobMode=true;
+   setSource(new Blob(parts,{type:'video/mp4'}))
+  }
+ }
+ function append(){
+  if(!buffer||buffer.updating||disposed)return;
+  onFrame();
+  try{
+   if(queue.length){
+    const i=queue.shift();
+    buffer.appendBuffer(parts[i])
+   }else if(complete()&&media.readyState==='open')media.endOfStream()
+  }catch{fallback()}
+ }
+ function attach(){
+  if(!api?.isTypeSupported(mime))return;
+  try{
+   media=new api();
+   if(api===window.ManagedMediaSource)video.disableRemotePlayback=true;
+   media.addEventListener('sourceopen',()=>{
+    if(disposed||!media||buffer)return;
+    try{
+     buffer=media.addSourceBuffer(mime);
+     media.duration=8;
+     buffer.addEventListener('updateend',append);
+     buffer.addEventListener('error',fallback,{once:true});
+     append()
+    }catch{fallback()}
+   },{once:true});
+   setSource(media)
+  }catch{fallback()}
+ }
+ function accept(i,bytes,persist){
+  if(disposed||parts[i]||bytes.byteLength!==edges[i+1]-edges[i])return;
+  parts[i]=bytes;completed++;
+  if(persist&&cache){
+   try{cache.transaction('parts','readwrite').objectStore('parts').put(bytes,cacheKey(i))}catch{}
+  }
+  if(media){
+   if(i===0)queue.unshift(i);
+   else queue.push(i);
+   if(parts[0])append()
+  }else if(complete())fallback()
+ }
+ async function read(i){
+  if(cache)try{
+   const hit=await new Promise(resolve=>{
+    const req=cache.transaction('parts').objectStore('parts').get(cacheKey(i));
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>resolve(null)
+   });
+   if(hit)accept(i,hit,false)
+  }catch{}
+  if(disposed||motion.matches||parts[i])return;
+  const a=edges[i],b=edges[i+1],controller=new AbortController();
+  const limit=setTimeout(()=>controller.abort(),30000);
+  try{
+   const r=await fetch(file,{signal:controller.signal,headers:{Range:'bytes='+a+'-'+(b-1)},cache:'no-store',priority:i===wanted?'auto':'low'});
+   // A server ignoring Range returns one full movie. Do not request it per part.
+   if(r.status===200){
+    const all=await r.arrayBuffer();
+    if(all.byteLength!==edges[parts.length])throw Error('Incomplete movie');
+    parts.forEach((part,k)=>{if(!part)accept(k,all.slice(edges[k],edges[k+1]),true)});
+    return
+   }
+   if(r.status!==206||r.headers.get('Content-Range')!=='bytes '+a+'-'+(b-1)+'/'+edges[parts.length])throw Error('Invalid range');
+   const bytes=await r.arrayBuffer();
+   if(bytes.byteLength!==b-a)throw Error('Incomplete part');
+   accept(i,bytes,true)
+  }finally{clearTimeout(limit)}
+ }
+ function pump(){
+  if(!loading||motion.matches||document.hidden||disposed||complete())return;
+  // Probe one request before parallel reads so ordinary HTTP servers work too.
+  const concurrency=first?1:3;
+  const priority=first?[0]:[wanted,wanted+(wanted>=last?1:-1),wanted-1,...parts.keys()];
+  for(const i of priority){
+   if(pending.size>=concurrency)break;
+   if(i<0||i>=parts.length||parts[i]||pending.has(i)||failed.has(i))continue;
+   pending.add(i);
+   read(i).catch(async()=>{
+    if(navigator.onLine===false){failed.add(i);return}
+    await new Promise(resolve=>setTimeout(resolve,650));
+    await read(i).catch(()=>failed.add(i))
+   }).finally(()=>{
+    pending.delete(i);
+    if(i===0){
+     if(failed.has(0)){loading=false;return}
+     first=false;
+    }
+    pump()
+   })
+  }
+ }
+ async function start(){
+  if(loading||disposed)return;
+  loading=true;
+  cache=await openStore()
+  if(disposed||motion.matches){loading=false;return}
+  if(!parts[0])attach();
+  pump()
+ }
+ function retry(){
+  if(!loading&&!failed.size)return;
+  failed.clear();loading=true;pump()
+ }
+ addEventListener('online',retry);
+ document.addEventListener('visibilitychange',pump);
+ video.addEventListener('error',()=>{if(media)fallback()});
+ addEventListener('pagehide',e=>{if(!e.persisted){disposed=true;cache?.close();revoke()}});
+ return {start,
+  focus(frame){
+   const i=rangeFor(frame);
+   if(i!==wanted){last=wanted;wanted=i;pump()}
+  },
+  ready(frame){
+   const at=(frame+.25)/60;
+   if(video.readyState<1||video.error)return false;
+   const times=video.buffered;
+   for(let i=0;i<times.length;i++)if(times.start(i)<=at&&at<times.end(i))return true;
+   return blobMode&&video.readyState>=2
+  },
+  resume:pump
+ }
+}
+
 function streetSequence(scene){
  const stage=scene.querySelector('.streetStage'),video=scene.querySelector('video');
- const canvas=scene.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
- const voices=[...scene.querySelectorAll('.voice')],grid=new Image();
+ const voices=[...scene.querySelectorAll('.voice')];
  const lines=[...scene.querySelectorAll('.lines p')], examples=scene.querySelector('.streetExamples');
  const hint=scene.querySelector('.streetHint'),poster=scene.querySelector('.door');
  const end=scene.querySelector('.streetEnd'),title=$('#streetTitle');
  const narrow=matchMedia('(max-aspect-ratio:1/1)');
  const clamp=x=>Math.max(0,Math.min(1,x));
  function smooth(n){const t=clamp(n);return t*t*(3-2*t)}
- // A single tiny lighting layer fills the space above and below the phone
- // crop. The same contact sheet drives it, with no second video decoder.
  const light=document.createElement('canvas');
  light.width=14;light.height=12;light.className='ambient';light.setAttribute('aria-hidden','true');
  poster.before(light);
  const wash=light.getContext('2d');
- let tint=-1;
+
  const cue=scene.querySelector('.scrollCue');
  const limited=Boolean(conn&&(conn.saveData||/2g/.test(conn.effectiveType)));
- const base=root+'media/corner';
- let entered=false,active=false,started=false,preview=false,unavailable=false;
- let task=0,target=0,shown=-1,lastHD=-1,timeout=0,lastTime=0;
+ let active=false,task=0,target=0,lastTime=0;
  $('#streetTrial').onclick=keepSelection;
  hint.onclick=e=>{
   e.preventDefault();
@@ -1082,50 +1245,61 @@ function streetSequence(scene){
   });
   examples.style.opacity=visible;
   cue.style.opacity=1-smooth(t/.1);
-  const n=Math.round(31*t);
-  if(narrow.matches&&preview&&wash&&tint!==n){
-   const w=grid.naturalWidth/8,h=grid.naturalHeight/4;
-   wash.drawImage(grid,n%8*w,Math.floor(n/8)*h,w,h,0,0,14,12);
-   tint=n
-  }
   stage.style.setProperty('--room',smooth((t-.295)/.18)*(1-smooth((t-.54)/.27)));
   stage.style.setProperty('--streetPan',smooth((t-.48)/.21)*(1-smooth((t-.715)/.21)));
  }
- function showTrack(){
-  if(!preview||motion.matches)return;
-  const index=Math.round(31*target);
-  if(index!==shown){
-   const w=grid.naturalWidth/8,h=grid.naturalHeight/4;
-   ctx.drawImage(grid,index%8*w,Math.floor(index/8)*h,w,h,0,0,canvas.width,canvas.height);
-   shown=index
+ // Keep sharp stills on screen until the requested part is decoded.
+ const cuts=[poster],stillNames=['yes','door','city'];
+ let previous=-1,painted=-1,requested=-1,started=false,close=false,lastSeek=0;
+ const stream=cornerFilm(video,root+'media/corner63',narrow.matches,change);
+ function updateStill(){
+  let i=target<.135?0:target<.344?1:target<.667?2:3;
+  while(i>0&&!cuts[i]?.naturalWidth)i--;
+  if(i!==previous){
+   cuts.forEach((p,j)=>{if(j)p.classList.toggle('current',j===i)});
+   previous=i
   }
-  scene.classList.toggle('draftFrame',index!==0);
-  scene.classList.remove('hd')
+  if(narrow.matches&&wash&&cuts[i].naturalWidth&&painted!==i){
+   wash.drawImage(cuts[i],0,0,14,12);painted=i
+  }
  }
- // Quantize to actual frame numbers. The decoded time may be rounded by
- // the browser; never submit a second seek for the same frame.
- let requested=-1;
+ function preload(){
+  poster.loading='eager';
+  if(started||motion.matches)return;
+  started=true;
+  if(!limited&&video.canPlayType('video/mp4'))stream.start();
+  stillNames.forEach((name,i)=>{
+   const still=new Image();
+   still.className='door still';still.alt='';still.decoding='async';
+   still.fetchPriority='low';still.onload=change;
+   cuts.push(still);video.before(still);
+   still.src=root+'media/corner63-'+name+'.webp'
+  })
+ }
  function present(){
-  if(!active||unavailable||motion.matches||video.readyState<2||video.seeking)return;
-  clearTimeout(timeout);timeout=0;
-  lastHD=requested;
-  scene.classList.add('hd');scene.classList.remove('draftFrame');
+  if(!active||motion.matches||video.readyState<2||video.seeking||video.error)return;
+  if(Math.abs(video.currentTime*60-479*target)<5)scene.classList.add('hd')
  }
  function render(){
   if(motion.matches||!active)return;
-  if(unavailable||video.readyState<1||!Number.isFinite(video.duration)){
-   showTrack();return
+  updateStill();
+  if(limited)return;
+  const frame=Math.round(target*479);
+  stream.focus(frame);
+  if(!stream.ready(frame)){
+   scene.classList.remove('hd');return
   }
-  const last=Math.round(video.duration*60)-1;
-  const frame=Math.round(target*last);
-  if(!video.seeking&&requested!==frame){
-   requested=frame;
-   try{video.currentTime=(frame+.25)/60}catch{unavailable=true;showTrack();return}
+  if(video.seeking){
+   if(performance.now()-lastSeek>230)scene.classList.remove('hd');
+   return
   }
-  if(!video.seeking&&video.readyState>=2)present();
-  else if(lastHD<0)showTrack();
-  else if(!timeout)timeout=setTimeout(()=>{timeout=0;if(video.seeking||video.readyState<2){lastHD=-1;showTrack()}},240)
+  if(requested!==frame){
+   lastSeek=performance.now();
+   if(Math.abs(frame-video.currentTime*60)>18)scene.classList.remove('hd');
+   try{video.currentTime=(frame+.25)/60;requested=frame}catch{scene.classList.remove('hd')}
+  }else present()
  }
+
  function sync(now){
   task=0;
   if(!active||motion.matches)return;
@@ -1144,48 +1318,21 @@ function streetSequence(scene){
  }
  function change(){if(active&&!task&&!motion.matches)task=requestAnimationFrame(sync)}
 
- async function startVideo(){
-  if(started||motion.matches||limited||!video.canPlayType('video/mp4'))return;
-  started=true;
-  // Keep the short, seek-heavy film in one local buffer. Scrubbing the network URL
-  // directly would repeatedly abort Range requests on a cold connection.
-  const url=base+(narrow.matches||frugal?'-m':'')+'.mp4';
-  try{
-   const response=await fetch(url,{credentials:'same-origin'});
-   if(!response.ok)throw Error('Film unavailable');
-   const blob=await response.blob();
-   if(!blob.size)throw Error('Empty film');
-   video.preload='auto';video.muted=true;
-   video.src=URL.createObjectURL(blob);
-   // There is a single scene. Keep the URL for back-forward cache restores.
-   addEventListener('pagehide',e=>{if(!e.persisted)URL.revokeObjectURL(video.src)})
-  }catch{unavailable=true;change()}
- }
- function preload(){
-  if(motion.matches)return;
-  poster.loading='eager';
-  if(!entered){
-   entered=true;grid.decoding='async';
-   grid.onload=()=>{preview=Boolean(ctx);change();startVideo()};
-   grid.onerror=startVideo;
-   grid.src=base+'-steps.webp'
-  }else if(grid.complete)startVideo()
- }
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
   if(motion.matches){
    stage.style.setProperty('--inset','0%');
-   clearTimeout(timeout);timeout=0;scene.classList.remove('draftFrame','hd');topbar.classList.remove('cinema');captions(1)
-  }else if(active){preload();change()}else{lastTime=0;topbar.classList.remove('cinema')}
+   scene.classList.remove('hd');topbar.classList.remove('cinema');
+   cuts.forEach(p=>p.classList.remove('current'));previous=-1;captions(1)
+  }else if(close||active){preload();stream.resume();change()}
  }
- video.addEventListener('loadedmetadata',change);
- video.addEventListener('loadeddata',change);
+ for(const event of ['loadedmetadata','loadeddata','canplay','progress','error'])video.addEventListener(event,change);
+ poster.addEventListener('load',change);
  video.addEventListener('seeked',()=>{present();change()});
- video.addEventListener('canplay',change);
- video.addEventListener('error',()=>{unavailable=true;change()});
  new IntersectionObserver(([e])=>{
-  if(e.isIntersecting)preload()
- },{rootMargin:limited?'550px 0px':'1800px 0px'}).observe(scene);
+  close=e.isIntersecting;
+  if(close)preload()
+ },{rootMargin:limited?'550px 0px':frugal?'2300px 0px':'4200px 0px'}).observe(scene);
  new IntersectionObserver(([e])=>{
   active=e.isIntersecting;
   if(active){preload();change()}else{lastTime=0;topbar.classList.remove('cinema')}
@@ -1195,6 +1342,7 @@ function streetSequence(scene){
  motion.addEventListener?.('change',reset);
  reset()
 }
+
 if($('#street'))streetSequence($('#street'));
 // Web fonts and the demo above can move a deep link while the page opens.
 if(['#street','#cases'].includes(location.hash)&&$(location.hash)){

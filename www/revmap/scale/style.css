@@ -1670,11 +1670,16 @@ header.cinema:not(.open):not(:focus-within){transform:translateY(-105%)}
 .streetStage{--final:1;--inset:0%;--shot:1;position:sticky;top:0;isolation:isolate;height:100vh;height:100dvh;overflow:hidden;background:#10110f}
 #street.scrub:after{content:"";display:block;height:clamp(1450px,245svh,3180px)}
 .scrub .streetStage{--final:0;--inset:7%;--shot:0;clip-path:inset(var(--inset) var(--inset) 0)}
-.quarter,.quarter>.door,.quarter canvas:not(.ambient),.quarter video,.reviews{display:block;position:absolute;inset:0;width:100%;height:100%}
+.quarter,.quarter>.door,.quarter video,.reviews{display:block;position:absolute;inset:0;width:100%;height:100%}
 .quarter{z-index:-1;overflow:hidden}
-.quarter .door,.quarter canvas:not(.ambient),.quarter video{object-fit:cover;object-position:center;transform:translateY(calc(-8% * var(--final)))}
-.quarter canvas:not(.ambient),.quarter video{opacity:0}
-#street.hd video,#street.draftFrame canvas{opacity:1}
+.quarter .door,.quarter video{object-fit:cover;object-position:center;transform:translateY(calc(-8% * var(--final)))}
+.quarter video{opacity:0}
+#street.hd video{opacity:1}
+.quarter .still{opacity:0;transition:opacity .28s ease}
+.quarter .still.current{opacity:1}
+.quarter video{transition:opacity .14s ease}
+#street:not(.hd) .quarter video{transition:none}
+@media(prefers-reduced-motion:reduce){.quarter .still,.quarter video{transition:none}}
 .quarter:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#080a08a1,transparent 19%,transparent 65%,#10110fc7 92%,#10110f)}
 .quarter:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 52%,#10110f 88%);opacity:var(--final)}
 .streetNav,.streetEnd{position:absolute;left:var(--g);right:var(--g);display:flex;align-items:center;justify-content:space-between;gap:1em}
@@ -1703,7 +1708,7 @@ header.cinema:not(.open):not(:focus-within){transform:translateY(-105%)}
 .streetMeter{position:absolute;bottom:0;left:0;width:100%;height:3px;transform-origin:left center;transform:scaleX(var(--shot));background:var(--lime)}
 @media(max-aspect-ratio:1/1),(max-width:760px) and (orientation:portrait){
  #street.scrub:after{height:203svh}
- .quarter .door,.quarter canvas:not(.ambient),.quarter video{--frame:min(96%,calc(86vw + var(--room,0) * 33vw));height:var(--frame);top:calc((100% - var(--frame)) * .42);object-position:calc(50% + var(--streetPan,0) * 21%) center;mask-image:linear-gradient(transparent,#000 13%,#000 84%,transparent);transform:translateY(calc(-7% * var(--final)))}
+ .quarter .door,.quarter video{--frame:min(96%,calc(86vw + var(--room,0) * 33vw));height:var(--frame);top:calc((100% - var(--frame)) * .42);object-position:calc(50% + var(--streetPan,0) * 21%) center;mask-image:linear-gradient(transparent,#000 13%,#000 84%,transparent);transform:translateY(calc(-7% * var(--final)))}
  .quarter:after{background:linear-gradient(transparent 57%,#10110f 91%)}
  .quarter:before{background:linear-gradient(transparent 48%,#10110f 73%)}
  .streetNav small,.streetHint{font-size:clamp(12px,3.35vw,16px)}
@@ -1748,5 +1753,5 @@ header.cinema:not(.open):not(:focus-within){transform:translateY(-105%)}
  .voice:nth-child(n){--ry:clamp(65px,12.5svh,150px)}
 }
 @media(min-aspect-ratio:2/1){
- .quarter .door,.quarter canvas:not(.ambient),.quarter video{object-position:50% calc(20% + var(--shot) * 46%)}
+ .quarter .door,.quarter video{object-position:50% calc(20% + var(--shot) * 46%)}
 }
