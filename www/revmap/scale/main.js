@@ -149,6 +149,118 @@ function change(i){
  const n=Math.round(10*(Number(a.avg.replace(',','.'))-Number(b.avg.replace(',','.'))))/10;
  return '1–7 дек. · '+b.avg+' → 8–14 дек. · '+a.avg+' ('+(n>0?'+':'')+n.toFixed(1).replace('.',',')+')'
 }
+// Each light is one submitted rating. Filter only this breakdown, never the full report.
+function ratingLens(){
+ const area=$('#bars'), graph=$('#ratingField'), ctx=graph.getContext('2d');
+ const buttons=all('[data-band]'), legend=$('#bandReadout');
+ const inks=['#ff7f99','#ff926e','#ffbc63','#eceeab','#e0f66b'];
+ let focus=-1, model, prior,previousVisit, visible=false, raf=0, points=[], seen=false;
+ const reduce=()=>motion.matches||!ctx;
+ const fmt=n=>String(n).replace('.',',');
+ function explain(){
+  if(!model)return;
+  const bin=focus+1;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',focus===i));
+  const lines=focus<0?model.rows:model.rows.filter(r=>r.stars===bin);
+  const m=metrics(lines);
+  const older=stats(branch,1),newer=stats(branch,0);
+  const vals=[older,newer].map(d=>focus<0?d.n:d.b[focus]);
+  const detail=focus<0?'Нажмите на столбец':bin+' ★  ·  '+fmt(Math.round(1000*m.n/model.n)/10)+'% оценок';
+  legend.innerHTML='<div><strong>'+detail+'</strong><span>'+(focus<0?'Одна точка на графике — одна оценка':!m.n?'За эту неделю таких оценок нет':bin<4?'Написали директору · '+m.letters+' из '+m.n:'Перешли на карты · '+m.clicks+' из '+m.n)+'</span></div>'+
+   '<div class="weekly">'+vals.map((v,i)=>'<span class="'+(+week.value===1-i?'chosen':'')+'"><small>'+ (i?'8–14 дек.':'1–7 дек.')+'</small><b>'+v+'</b></span>').join('')+'</div>';
+ }
+ function draw(animate){
+  cancelAnimationFrame(raf);
+  if(!ctx||!model)return;
+  const width=graph.clientWidth,height=graph.clientHeight;
+  if(!width||!height)return;
+  const ratio=Math.min(2,devicePixelRatio||1);
+  graph.width=Math.round(width*ratio);graph.height=Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  const unit=width/5, peak=Math.max(1,...model.b);
+  const cols=Math.max(2,Math.round(Math.sqrt(peak*unit*.72/height)));
+  const step=Math.min(unit*.71/cols,(height-20)/Math.ceil(peak/cols),19);
+  const radius=step*.34,old=points;
+  points=[];
+  const targets=[];
+  model.b.forEach((amount,band)=>{
+   for(let k=0;k<amount;k++){
+    const row=Math.floor(k/cols),left=Math.min(cols,amount-row*cols);
+    targets.push({x:(band+.5)*unit+(k%cols-(left-1)/2)*step,y:height-10-step*row,band,row,mine:band+1===model.last?.stars&&k===amount-1});
+   }
+  });
+  const on=animate&&visible&&!reduce();
+  const first=!seen;
+  if(visible)seen=true;
+  const duration=first?1450:760,start=performance.now();
+  // Five arms of the mark give way to the five rating bands.
+  const begins=targets.map((p,i)=>{
+   if(!first&&old.length)return old[i%old.length];
+   const a=2*Math.PI*(i%5)/5-Math.PI/2,r=height*(.09+.31*((i*23)%71)/71);
+   return {x:width/2+Math.cos(a)*r,y:height/2+Math.sin(a)*r};
+  });
+  function frame(t){
+   const f=on?Math.min(1,Math.max(0,(t-start)/duration)):1;
+   ctx.clearRect(0,0,width,height);
+   for(let band=0;band<5;band++){
+    const x=(band+.5)*unit;
+    ctx.globalAlpha=focus===band?.12:.045;
+    ctx.fillStyle=inks[band];
+    for(let j=0;j<Math.ceil(peak/cols);j++)for(let k=0;k<cols;k++){
+     ctx.beginPath();ctx.arc(x+(k-(cols-1)/2)*step,height-10-step*j,Math.max(1,radius*.29),0,Math.PI*2);ctx.fill()
+    }
+   }
+   targets.forEach((p,i)=>{
+    const u=Math.max(0,Math.min(1,(f-.2*(i%13)/12)/.8));
+    const a=u*u*(3-2*u),from=begins[i];
+    const x=from.x+(p.x-from.x)*a,y=from.y+(p.y-from.y)*a-Math.sin(Math.PI*a)*height*.13;
+    points[i]={x,y};
+    const color=inks[p.band];
+    ctx.globalAlpha=focus<0||focus===p.band?1:.23;
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+    if(focus===p.band||u<1){
+     ctx.globalAlpha*=.14;ctx.beginPath();ctx.arc(x,y,1.65*radius,0,Math.PI*2);ctx.fill()
+    }
+    if(p.mine){
+     ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.arc(x,y,radius+2.4,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.globalAlpha=1
+   });
+   if(f<1&&visible)raf=requestAnimationFrame(frame);
+  }
+  frame(start)
+ }
+ function pick(i){focus=focus===i?-1:i;explain();draw(false)}
+ buttons.forEach((b,i)=>b.onclick=()=>pick(i));
+ new IntersectionObserver(([e])=>{
+  visible=e.isIntersecting;
+  if(visible)draw(!seen);else cancelAnimationFrame(raf)
+ },{threshold:.12}).observe(area);
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>draw(false)).observe(area);
+ else addEventListener('resize',()=>draw(false));
+ motion.addEventListener?.('change',()=>draw(false));
+ return d=>{
+  if(branch!==prior)focus=-1;
+  if(d.last&&d.last!==previousVisit)focus=d.last.stars-1;
+  if(!d.last&&previousVisit&&+week.value===0)focus=-1;
+  previousVisit=d.last;
+  prior=branch;model=d;
+  const older=stats(branch,1),newer=stats(branch,0);
+  $('#graphHead').innerHTML='<div><b>'+cafes[branch]+'</b><span>Средняя оценка в REVMAP</span></div><strong>'+d.avg+' <i>★</i></strong>';
+  buttons.forEach((b,i)=>{
+   b.style.setProperty('--inkBand',inks[i]);
+   b.querySelector('b').textContent=d.b[i];
+   b.setAttribute('aria-label','Оценка '+(i+1)+' из 5. Количество — '+d.b[i]+'. Показать детали');
+  });
+  $('#insight b').textContent='1–7 дек.  '+older.avg+' ★  →  8–14 дек.  '+newer.avg+' ★';
+  $('#insight p').textContent=d.reason;
+  explain();draw(true)
+ }
+}
+const plotRatings=ratingLens();
+
 function report(){
  const d=stats(branch);digest(d);const changed=atlas.dataset.focus!==String(branch);updateAtlas(d);if(changed&&atlas.classList.contains('lit'))illuminate();$('#showQR').innerHTML='QR-код · '+cafes[branch]+link;
  if(staffSelect.dataset.site!==String(branch)){
@@ -157,13 +269,11 @@ function report(){
  }
  dashboard(d);
  $('#branches').innerHTML=cafes.map((c,i)=>{const x=stats(i);return '<button class="branch" data-branch="'+i+'" aria-pressed="'+(branch===i)+'"><strong>'+c+'<span>'+x.avg+' ★</span></strong><small>Оценки '+x.n+' · Сообщения '+x.letters+' · Переходы '+x.clicks+'</small></button>'}).join('');
- $('#graphHead').innerHTML='<b>'+cafes[branch]+'</b> · Распределение оценок';
- $('#bars').innerHTML=d.b.map((n,i)=>'<div class="col">'+n+'<i style="height:'+Math.max(.05,n*6.6/Math.max(...d.b))+'rem;animation-delay:'+i*50+'ms"></i>'+(i+1)+' ★</div>').join('');
+ plotRatings(d);
  const activeRow=$('#branches [aria-pressed=true]');
  const icon=$('[data-point] svg').cloneNode(true);icon.setAttribute('aria-hidden','true');activeRow.querySelector('strong').prepend(icon);
  const impact=$('#impact');impact.hidden=!d.last;
  impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1 оценка ('+d.last.stars+' из 5) · ':'')+(d.last.text?'+1 сообщение':'+1 переход в '+d.last.map):'';
- $('#insight').innerHTML='<b>'+change(branch)+'</b><p>'+d.reason+'</p>';
  const sheet=$('#sheet');sheet.hidden=false;
  sheet.innerHTML='<span class="sheetHead">REVMAP <span>'+week.selectedOptions[0].text+'</span></span><strong>'+doc[5]+'</strong>'+
  cafes.slice(0,2).map((c,i)=>{const x=stats(i);return '<span class="sheetRow"><span>'+c+'<small>'+'Оценки '+x.n+' · '+x.letters+' сообщ.</small></span><span>'+x.avg+' ★</span></span>'}).join('')+
@@ -182,12 +292,12 @@ $('#showQR').onclick=()=>{
  const url=location.pathname+'?c='+branch;
  modal('Персональный QR-код · Демо',cafes[branch],'<div class="qrExample"><img src="'+codes[branch]+'" alt="QR-код для '+cafes[branch]+'"><p>'+doc[5]+' · '+people[branch][0]+'</p><p>Наведите камеру телефона или откройте ссылку. Адрес уже указан. На каждом устройстве демо запускается отдельно.</p><a class="btn" href="'+url+'" target="_blank" rel="noopener">Открыть как клиент '+link+'</a></div>');
 };
-week.onchange=report;
+week.onchange=()=>{report();if(innerWidth<961&&panel.dataset.depth!=='agency')go('.graph')};
 $('#branches').onclick=e=>{
  const b=e.target.closest('[data-branch]');if(!b)return;
  branch=+b.dataset.branch;report();
  $('[data-branch="'+branch+'"]').focus({preventScroll:true});
- if(!motion.matches&&$('.graph').animate)$('.graph').animate([{opacity:.38,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'});
+ if(innerWidth<961)go('.graph');
 };
 function stars(){return '<div class="stars" role="group" aria-label="Ваша оценка">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' из 5" data-star="'+n+'" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 15.2 8.4 22.5 9.4 17.2 14.6 18.5 22 12 18.4 5.5 22 6.8 14.6 1.5 9.4 8.8 8.4Z"/></svg></button>').join('')+'</div>'}
 function rate(root,n){root.querySelectorAll('[data-star]').forEach((b,i)=>{b.setAttribute('aria-pressed',n===i+1);b.classList.toggle('on',n>i)})}
@@ -205,7 +315,7 @@ function render(s='guest'){
  $('.photo').classList.toggle('qrOnly',custom);
  $('[data-replay]').hidden=custom;
  $('#table').alt=(custom?'QR-код':'Табличка REVMAP')+' · '+cafes[selected];
- const asset=custom?codes[selected]:root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp'+(sector?'':'?v=55');
+ const asset=custom?codes[selected]:root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp'+(sector?'':'?v=58');
  if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  $('#siteOrigin').textContent='QR · '+addr();
  $('#qrOrigin').textContent=addr();
@@ -293,7 +403,7 @@ function play(i,explicit=false){
  film.style.setProperty('--elapsed','0%');
  const quality=film.querySelector('.quality'),status=film.querySelector('#airState');
  if(quality&&preferredQuality)lite=preferredQuality===720;
- const source=()=>root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4'+(sector?'':'?v=55');
+ const source=()=>root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4'+(sector?'':'?v=58');
  const markQuality=()=>{
     if(!quality)return;
     for(const button of quality.children)button.setAttribute('aria-pressed',Number(button.dataset.quality)===(lite?720:1080));
@@ -350,7 +460,7 @@ function play(i,explicit=false){
  if(wait>(preferredQuality||explicit?90000:8500)){endFilm();return}
  filmTimer=setTimeout(watch,buffering?100:250)}
  prepareFlight();watch();
- function pan(){if(!film.open||closing)return;if(video.duration)film.style.setProperty('--elapsed',100*video.currentTime/video.duration+'%');const f=Math.min(1,Math.max(0,(video.currentTime-3.47)/1.35));video.style.setProperty('--x',(sector?65:50+12*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
+ function pan(){if(!film.open||closing)return;if(video.duration)film.style.setProperty('--elapsed',100*video.currentTime/video.duration+'%');if(!sector&&matchMedia('(max-aspect-ratio: 16/9)').matches){const f=Math.min(1,Math.max(0,(video.currentTime-3.25)/2.35));video.style.setProperty('--x',(50+12*f*f*(3-2*f))+'%')}requestAnimationFrame(pan)}pan();
 }
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
@@ -902,3 +1012,5 @@ else if(/^[1-4]$/.test(query.get('s'))){
  deep.searchParams.set('c','0');location.replace(deep.href)
 }
 
+
+$('.realExample').onclick=()=>modal('Снимок от 16 декабря 2026 года','Страница салона Pandora','<img class="enlarged" width="780" height="1060" src="'+root+'media/pandora-page.jpg" alt="Салон Pandora предлагает оценить визит по пятибалльной шкале"><p class="footnote">Источник — revmap.ru/pandora/. Снимок показан для знакомства с сервисом.</p>');
