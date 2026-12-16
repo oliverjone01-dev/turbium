@@ -1033,7 +1033,7 @@ $('.realExample').onclick=()=>modal('Снимок от 16 декабря 2026 г
 function cornerFilm(video,source,mobileTrack,onFrame){
  const variant=mobileTrack?'-m':'';
  const file=new URL(source+variant+'.mp4',document.baseURI).href;
- const {codec,edges}={"":{"codec":"avc1.64002a","edges":[0,123227,383462,749559,1072815,1422205,1806949,2226956,2711983,3174953,3648284,4120344,4606691,5066337,5508068,5942807,6361082,6728826],"init":782},"-m":{"codec":"avc1.640020","edges":[0,57459,180342,354732,507902,673872,854682,1055969,1288892,1513787,1741980,1973401,2213116,2441801,2660105,2873958,3081780,3266006],"init":783}}[variant];
+ const {codec,edges}={"":{"codec":"avc1.64002a","edges":[0,123226,383461,749558,1072814,1422204,1806948,2226546,2714783,3181271,3663097,4146098,4641813,5110355,5561508,6002479,6424787,6797552],"init":782},"-m":{"codec":"avc1.640020","edges":[0,57458,180341,354731,507901,673871,854681,1055521,1288431,1512853,1744342,1979516,2223453,2454564,2676263,2892387,3100058,3284971],"init":783}}[variant];
  const mime='video/mp4; codecs="'+codec+'"';
  const parts=Array(edges.length-1).fill(null);
  const rangeFor=f=>f<10?0:1+Math.floor(f/30);
@@ -1047,7 +1047,7 @@ function cornerFilm(video,source,mobileTrack,onFrame){
    let expired=false;
    const limit=setTimeout(()=>{expired=true;resolve(null)},400);
    try{
-    const req=indexedDB.open('revmap-corner-63',1);
+    const req=indexedDB.open('revmap-corner-65',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('parts');
     req.onsuccess=()=>{
      clearTimeout(limit);
@@ -1245,13 +1245,13 @@ function streetSequence(scene){
   });
   examples.style.opacity=visible;
   cue.style.opacity=1-smooth(t/.1);
-  stage.style.setProperty('--room',smooth((t-.295)/.18)*(1-smooth((t-.54)/.27)));
-  stage.style.setProperty('--streetPan',smooth((t-.48)/.21)*(1-smooth((t-.715)/.21)));
+  stage.style.setProperty('--room',smooth((t-.295)/.18)*(1-.23*smooth((t-.54)/.27)));
+  stage.style.setProperty('--streetPan',smooth((t-.48)/.21)*(1-.85*smooth((t-.715)/.21)));
  }
  // Keep sharp stills on screen until the requested part is decoded.
  const cuts=[poster],stillNames=['yes','door','city'];
  let previous=-1,painted=-1,requested=-1,started=false,close=false,lastSeek=0;
- const stream=cornerFilm(video,root+'media/corner63',narrow.matches,change);
+ const stream=cornerFilm(video,root+'media/corner65',narrow.matches,change);
  function updateStill(){
   let i=target<.135?0:target<.344?1:target<.667?2:3;
   while(i>0&&!cuts[i]?.naturalWidth)i--;
@@ -1273,7 +1273,7 @@ function streetSequence(scene){
    still.className='door still';still.alt='';still.decoding='async';
    still.fetchPriority='low';still.onload=change;
    cuts.push(still);video.before(still);
-   still.src=root+'media/corner63-'+name+'.webp'
+   still.src=root+'media/corner65-'+name+'.webp'
   })
  }
  function present(){
