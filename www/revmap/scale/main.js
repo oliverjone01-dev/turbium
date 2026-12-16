@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),motion=matchMedia('(prefers-reduced-motion: reduce)');
-const mobile=matchMedia('(max-width:960px)'),topbar=$('header'),menu=$('#menu'),dialog=$('#modal'),film=$('#movie'),video=$('video');
+const mobile=matchMedia('(max-width:960px)'),topbar=$('header'),menu=$('#menu'),dialog=$('#modal'),film=$('#movie'),video=$('#movie video');
 const link='<i class="arr"></i>',num=n=>n.toLocaleString('ru-RU').replace(/(\d)(?=(\d{3})+$)/g,'$1 ');
 const route=JSON.parse($('#context').textContent), sector=route.index, doc=route.data, root=route.root;
 const conn=navigator.connection;
@@ -67,9 +67,19 @@ function report(){
  const impact=$('#impact');impact.hidden=!d.last;
  impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1 оценка ('+d.last.stars+' из 5) · ':'')+(d.last.text?'+1 сообщение':'+1 переход в '+d.last.map):'';
  $('#insight').innerHTML='<b>'+change(branch)+'</b><p>'+d.reason+'</p>';
- const arrow=stats(0,0),prior=stats(0,1);
- const decline=Number(arrow.avg.replace(',','.'))<Number(prior.avg.replace(',','.'));
- $('#report h2').innerHTML=decline?'Где упали<br>оценки?':'Как менялись<br>оценки?';
+ const sheet=$('#sheet');sheet.hidden=false;
+ sheet.innerHTML='<span class="sheetHead">REVMAP <span>'+week.selectedOptions[0].text+'</span></span><strong>'+doc[5]+'</strong>'+
+ cafes.map((c,i)=>{const x=stats(i);return '<span class="sheetRow"><span>'+c+'<small>'+'Оценки '+x.n+' · '+x.letters+' сообщ.</small></span><span>'+x.avg+' ★</span></span>'}).join('')+
+ '<span class="sheetEnd">Учебная сводка <i class="arr"></i></span>';
+ const actions=[
+ [doc[22],'Сверьте время приготовления кофе и подачи за стол.','Проверьте загрузку столиков у окна в часы пик.','Уточните у бариста, как часто спрашивают безлактозное молоко.'],
+ [doc[22],'Уточните, как мастер согласует оттенок с клиентом, и покажите приём коллегам.','Проверьте, когда клиентам отправляют напоминание о визите.','Добавьте фотографию входа в подтверждение записи.'],
+ [doc[22],'Разберите с администраторами, как предложить удобное время приёма.','Проверьте, виден ли от входа указатель на гардероб.','Укажите номер стойки в напоминании о визите.'],
+ [doc[22],'Попросите приёмщика показать коллегам, как он объясняет смету.','Сопоставьте обещанное и фактическое время выдачи.','Проверьте, кто сообщает клиенту дату поставки деталей.'],
+ [doc[22],'Сверьте график администраторов с часами выезда.','Добавьте время завтрака в памятку при заселении.','Укажите, где оставить вещи до заселения.']
+ ];
+ $('#decision span').textContent=cafes[branch]+' · Следующий шаг';
+ $('#decision strong').textContent=actions[sector][Number(week.value)*2+branch];
 }
 week.onchange=report;
 $('#branches').onclick=e=>{const b=e.target.closest('[data-branch]');if(b){branch=+b.dataset.branch;report();$('[data-branch="'+branch+'"]').focus({preventScroll:true})}};
@@ -79,19 +89,19 @@ const stage=$('#stage'),addr=()=>cafes[selected]+' · '+doc[7+selected],score=()
 function render(s='guest'){
  step=s;const manager=s==='manager';
  $('.demoRight').classList.toggle('manager',manager);
- $('#role').textContent=manager?'Демо · Управляющий':'Демо · Гость';
+ $('#role').textContent=manager?'Демо · Управляющий':'Демо · '+['Гость','Клиент','Пациент','Клиент','Гость'][sector];
  const asset=root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp';
  if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  all('[data-cafe]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected));
  let html='<p class="micro">'+addr()+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
- if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Оцените визит и выберите, куда написать. Дальше вы увидите результат в отчёте управляющего.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать лично</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется.</p><button class="example" data-quick><span>Попробовать с примером</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
+ if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Так выглядит страница после сканирования QR-кода. Выберите, куда написать, и посмотрите, что увидит управляющий.</p>'+stars()+'<div class="actions"><button class="btn outline" data-write>Написать лично</button><button class="btn outline" data-maps>Отзыв на картах</button></div><p class="micro">Оценка по желанию. В демо ничего не публикуется.</p><button class="example" data-quick><span>Подставить пример сообщения</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
  if(s==='write')html+='<h2>Что запомнилось?</h2><p>Пример личного сообщения для команды.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение команде" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
  if(s==='maps')html+='<h2>Куда перейти?</h2><p>В демо покажем, как управляющий увидит переход. Сайт площадки не откроется.</p><div class="options">'+maps.map((m,i)=>'<button data-to="'+i+'">'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
  const v=records[selected].at(-1);
  const response=v.text===replies[selected]?doc[15+selected]:'Команда видит обращение по адресу '+cafes[selected]+'. Сопоставьте его с другими сообщениями за неделю.';
- html+='<h2>'+(v.text?'Сообщение команде':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Увидеть в сети '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
+ html+='<h2>'+(v.text?'Сообщение команде':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Открыть карту сети '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
  }
  stage.innerHTML=html;
  if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
@@ -133,7 +143,7 @@ $('[data-reset]').onclick=()=>{records.forEach(a=>a.length=0);drafts.fill(null);
 all('[data-cafe]').forEach(b=>b.onclick=()=>{if(+b.dataset.cafe!==selected){startCafe(+b.dataset.cafe);enter($('#table'))}});
 $('#tryOther').onclick=()=>{startCafe(1-branch);go('#demo')};
 let closing=false,filmTimer;
-function finishFlight(){
+function finishFlight(){if(motion.matches){endFilm();return}
  if(closing||!film.open)return;
  closing=true;
  go('#demo',true);
@@ -166,20 +176,20 @@ const city=$('.fullCity');
 city.src=(sector?root+'media/industry'+sector+'.webp':mobile.matches||frugal?root+'media/city-light.webp':root+'../assets/city.webp');
 
 if(city.decode)city.decode().then(()=>city.classList.add('ready')).catch(()=>{});else city.onload=()=>city.classList.add('ready');
-function play(i){
+function play(i,explicit=false){
  if(film.open)return;
  startCafe(i);const net=navigator.connection;
  const slow=net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<2);
- if(motion.matches||slow||!route.film){go('#demo');return}
- video.style.setProperty('--x',sector?'65%':'50%');const lite=mobile.matches||(net&&net.downlink<8);
+ if((!explicit&&(motion.matches||slow))||!route.film){go('#demo');return}
+ video.style.setProperty('--x',sector?'65%':'50%');const lite=slow||mobile.matches||(net&&net.downlink<8);
  video.src=root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4';
  film.showModal();
- film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
- video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
+ if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
+ if(!motion.matches)video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
  let last=0,stalled=performance.now();
  function watch(){ if(!film.open||closing)return;
  if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
- if(performance.now()-stalled>2200){endFilm();return}
+ if(performance.now()-stalled>(explicit?10000:2200)){endFilm();return}
  filmTimer=setTimeout(watch,250)}watch();
  video.play().catch(endFilm);
  function pan(){if(!film.open)return;const f=Math.min(1,Math.max(0,(video.currentTime-2.65)/2.2));video.style.setProperty('--x',(sector?65:50+18*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
@@ -187,7 +197,7 @@ function play(i){
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
 all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play));
-$('[data-replay]').onclick=()=>play(selected);
+$('[data-replay]').onclick=()=>play(selected,true);
 const atlas=$('#network'),district=$('#district');
 function updateAtlas(d){
  const last=d.last;
@@ -236,7 +246,7 @@ function choosePlace(i,user=true){
  all('[data-place]').forEach((btn,k)=>{btn.setAttribute('aria-pressed',k===place);if(place===k)tabs.scrollTo({left:btn.offsetLeft-tabs.clientWidth/2+btn.clientWidth/2,behavior:motion.matches?'instant':'smooth'})});
  $('#fullStory').href=root+route.slugs[place]+'/'+utmSearch();$('#fullStory').textContent='Весь сценарий · '+industries[place][0];
  $('#counter').textContent='0'+(place+1)+' / 05';
- $('#sceneText').innerHTML='<h3>'+title+'</h3><p>'+desc+'</p>';enter($('#sceneText'))
+ $('#sceneText').innerHTML='<h3>'+title+'</h3><p>'+desc+'</p>';enter($('#sceneText'));if(user)switchScene()
 }
 tabs.onclick=e=>{if(e.target.dataset.place)choosePlace(+e.target.dataset.place)};
 all('[data-dir]').forEach(b=>b.onclick=()=>choosePlace(place+Number(b.dataset.dir)));
@@ -258,7 +268,7 @@ function sample(data={s:0,body:""}){
  let s=data.s;
  modal(label+' · Демо',question,stars()+'<p class="micro">Выберите канал связи. Ничего не отправляется.</p><div class="options"><button id="direct">Написать лично '+link+'</button><button id="public">Отзыв на картах '+link+'</button></div>');
  rate(box,s);all('#content [data-star]').forEach(b=>b.onclick=()=>{s=s===+b.dataset.star?0:+b.dataset.star;data.s=s;rate(box,s)});
- function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Составить план запуска</button><a class="link" href="'+root+route.slugs[place]+'/">Полное демо</a><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=()=>sample();$('[data-pick]').onclick=()=>begin(0,place,1)}
+ function result(t){modal(label+' · '+(s?s+' из 5':'Без оценки'),t,'<p>В демо ничего не публикуется. Для своего бизнеса можно выбрать другой вопрос и площадки.</p><div class="actions"><button data-pick class="btn">Подобрать план</button><a class="link" href="'+root+route.slugs[place]+'/">Полное демо</a><button class="link" data-again>Повторить</button></div>');$('[data-again]').onclick=()=>sample();$('[data-pick]').onclick=()=>begin(0,place,1)}
  $('#direct').onclick=()=>{modal(label+' · Демо','Напишите команде','<textarea aria-label="Ваше сообщение" placeholder="Без личных данных" maxlength="180"></textarea><div class="actions"><button class="btn" disabled id="letter">Отправить в демо</button><button class="link" id="again">Назад</button></div>');const field=$('#content textarea');field.value=data.body;field.oninput=()=>{data.body=field.value;$('#letter').disabled=!data.body.trim()};field.oninput();$('#letter').onclick=()=>result('Сообщение увидит команда заведения');$('#again').onclick=()=>sample(data)};
  $('#public').onclick=()=>{modal(label+' · Демо','Выберите площадку',options(maps)+'<button class="link" id="again">Назад</button>');optionsClick(i=>result('Переход на '+maps[i]));$('#again').onclick=()=>sample(data)}
 }
@@ -278,12 +288,12 @@ function advice(n,g){
 }
 function recap(){
  const contact=$('#connect'),visual=plan.place>0&&plan.place<industries.length;
- contact.classList.toggle('chosen',visual);
- if(visual)contact.style.setProperty('--scene','url("media/industry'+plan.place+'.webp")');
+ contact.classList.toggle('chosen',visual);$('#venue').hidden=!visual;
+ if(visual)contact.style.setProperty('--scene','url("'+new URL(root+'media/industry'+plan.place+'.webp',document.baseURI).href+'")');
  else contact.style.removeProperty('--scene');
  const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
  $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
- $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Обсудите с командой, где предложить QR-код гостям и как получать их сообщения.';
+ $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Оставьте контакт. Обсудим, где разместить QR-код, какие площадки подключить и кто получит сообщения.';
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
  info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
@@ -351,7 +361,7 @@ function quiz(i){
  if(i===3){
  const example=industries[d.place],ag=d.goal===2,t=tariff(d.count);
  modal('Ваш план · '+labels[d.place],ag?'Пилот у первого клиента':'Тариф «'+t.name+'»','<p>Адресов — '+d.count+'. Для одной компании — '+t.cost+' в месяц.</p><p>'+(example?example[2]:'Выберите место для QR-кода рядом с кассой.')+'</p><p>'+advice(d.count,d.goal)+'</p><div class="actions"><button id="finish" class="btn">К заявке '+link+'</button>'+back+'</div>');
- $('#finish').onclick=()=>{plan={goal:d.goal,place:d.place};placeTouched=false;quote(d.count);dialog.close();go('#connect')};$('#back').onclick=()=>quiz(2)
+ $('#finish').onclick=()=>{plan={goal:d.goal,place:d.place};placeTouched=false;quote(d.count);dialog.close();go('#request')};$('#back').onclick=()=>quiz(2)
  }
 }
 $('#quiz').onclick=()=>begin();
@@ -383,7 +393,7 @@ function weekPrint(){
  }
 }
 addEventListener('afterprint',()=>document.body.classList.remove('printing'));
-$('#brief').onclick=weekPrint;
+$('#sheet').onclick=$('#brief').onclick=weekPrint;
 $('#exportWeek').onclick=weekPrint;
 
 
@@ -463,6 +473,60 @@ form.onsubmit=async e=>{
 };
 send.disabled=false;
 
+
+// Keep the overview, the short gallery clips and the entrance into the demo independent.
+const overview=$('#overview'), movie=overview.querySelector('video'), state=$('#watchState');
+const lowData=()=>frugal||Boolean(conn&&(conn.saveData||conn.downlink<3||/2g|3g/.test(conn.effectiveType)));
+function clearFilm(el){el.pause();el.removeAttribute('src');el.load()}
+$('[data-overview]').onclick=()=>{
+ stopScene();
+ movie.src=root+'media/overview'+(matchMedia('(orientation: portrait)').matches?'-mobile':'')+(lowData()?'-lite':'')+'.mp4';
+ overview.showModal();state.textContent='Загружаем видео…';
+ movie.play().catch(()=>{if(overview.open&&!movie.error)state.textContent='Нажмите ▶ для просмотра'});
+};
+movie.onplaying=()=>state.textContent='Видео без звука';
+movie.onwaiting=()=>state.textContent='Загружаем видео…';
+movie.onerror=()=>state.textContent='Видео недоступно. Откройте демо.';
+movie.onended=()=>state.textContent='Теперь попробуйте сами';
+$('#endOverview').onclick=()=>overview.close();
+overview.onclose=()=>clearFilm(movie);
+$('#watchDemo').onclick=()=>{overview.close();go('#demo')};
+const scene=$('#sceneMovie'),control=$('#sceneControl'),notice=$('#sceneNotice');
+let autoSeen=false;
+function playback(mode,caption){
+ control.dataset.mode=mode;
+ control.querySelector('span').textContent=caption;
+ control.setAttribute('aria-label',caption+' · '+industries[place][0]);
+}
+function stopScene(){
+ if(scene.hasAttribute('src'))clearFilm(scene);
+ scene.classList.remove('visible');
+ notice.textContent='';
+ playback('ready','Смотреть видео');
+}
+function showScene(){
+ autoSeen=true;
+ const src=root+'media/'+(place?'film'+place:'sadovaya')+(mobile.matches||lowData()?'-lite':'')+'.mp4';
+ if(scene.getAttribute('src')!==src)scene.src=src;
+ notice.textContent='';
+ playback('playing','Пауза');
+ scene.play().catch(err=>{if(err.name!=='AbortError'&&scene.getAttribute('src')===src){
+ playback('ready','Смотреть видео');if(scene.error)notice.textContent='Видео недоступно'
+ }});
+}
+scene.onplaying=()=>{scene.classList.add('visible');playback('playing','Пауза')};
+scene.onpause=()=>{if(!scene.ended&&scene.hasAttribute('src'))playback('paused','Продолжить')};
+scene.onended=()=>playback('ended','Смотреть ещё раз');
+scene.onerror=()=>{scene.classList.remove('visible');notice.textContent='Видео недоступно';playback('ready','Повторить')};
+control.onclick=()=>scene.paused?showScene():scene.pause();
+function switchScene(){stopScene();autoSeen=true;if(!lowData()&&!motion.matches&&!dialog.open)showScene()}
+stopScene();
+new IntersectionObserver(([e])=>{
+ if(!e.isIntersecting)scene.pause();
+ else if(!autoSeen&&e.intersectionRatio>.32&&!motion.matches&&!lowData()&&!document.querySelector('dialog[open]'))showScene();
+},{threshold:[0,.33]}).observe($('.gallery'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){movie.pause();scene.pause()}});
+$('#sample').addEventListener('click',()=>scene.pause());
 
 const query=new URLSearchParams(location.search);
 const analytics=(event,context={})=>document.dispatchEvent(new CustomEvent('revmap:stage',{detail:{event,...context}}));
