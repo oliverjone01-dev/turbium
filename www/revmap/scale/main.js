@@ -300,17 +300,25 @@ function play(i,explicit=false){
     status.textContent='Загрузка видео…';status.hidden=false;
  };
  markQuality();
- video.src=source();
+ video.preload='auto';video.src=source();
  film.showModal();
  if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
  let last=0,stalled=performance.now();
+ // Buffer the short flight before moving the camera. Mobile browsers
+ // can limit preload, so never wait indefinitely for a progress event.
+ let buffering=false,loaded=0,progressAt=0;
  function beginFlight(){
+   buffering=false;
    video.play().catch(e=>{if(e.name!=='AbortError'&&film.open)endFilm()});
+ }
+ function prepareFlight(){
+   if(sector){beginFlight();return}
+   buffering=true;loaded=0;progressAt=performance.now();
  }
  function restart(useLite){
    lite=useLite;last=0;stalled=performance.now();
    film.style.setProperty('--elapsed','0%');markQuality();
-   video.src=source();beginFlight()
+   video.src=source();prepareFlight()
  }
  if(quality)quality.onclick=e=>{
    const value=Number(e.target.dataset.quality);
@@ -322,7 +330,14 @@ function play(i,explicit=false){
  if(document.hidden)stalled=performance.now();
  if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
  const wait=performance.now()-stalled;
- if(last===0&&quality&&!preferredQuality&&!lite&&wait>3100)restart(true);
+ if(buffering){
+   const now=performance.now(),buf=video.buffered;
+   const end=buf.length?buf.end(0):0;
+   if(end>loaded){loaded=end;progressAt=now}
+   const part=video.duration?end/video.duration:0;
+   if(!preferredQuality&&!lite&&wait>3100&&part<.3)restart(true);
+   else if(part>=.995||now-progressAt>2400||wait>18000)beginFlight()
+ }
  if(status){
    status.hidden=last>0&&wait<500;
    if(!status.hidden&&wait>500){
@@ -333,8 +348,8 @@ function play(i,explicit=false){
    }
  }
  if(wait>(preferredQuality||explicit?90000:8500)){endFilm();return}
- filmTimer=setTimeout(watch,250)}watch();
- beginFlight();
+ filmTimer=setTimeout(watch,buffering?100:250)}
+ prepareFlight();watch();
  function pan(){if(!film.open||closing)return;if(video.duration)film.style.setProperty('--elapsed',100*video.currentTime/video.duration+'%');const f=Math.min(1,Math.max(0,(video.currentTime-3.47)/1.35));video.style.setProperty('--x',(sector?65:50+12*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
 }
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
