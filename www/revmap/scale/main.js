@@ -1087,10 +1087,22 @@ function streetSequence(scene){
   captions(target);render()
  }
  function change(){if(active&&!task&&!motion.matches)task=requestAnimationFrame(sync)}
- function startVideo(){
+ async function startVideo(){
   if(started||motion.matches||limited||!video.canPlayType('video/mp4'))return;
-  started=true;video.preload='auto';video.muted=true;
-  video.src=base+(narrow.matches?'-m':'')+'.mp4'
+  started=true;
+  // Keep the short, seek-heavy film in one local buffer. Scrubbing the network URL
+  // directly would repeatedly abort Range requests on a cold connection.
+  const url=base+(narrow.matches?'-m':'')+'.mp4';
+  try{
+   const response=await fetch(url,{credentials:'same-origin'});
+   if(!response.ok)throw Error('Film unavailable');
+   const blob=await response.blob();
+   if(!blob.size)throw Error('Empty film');
+   video.preload='auto';video.muted=true;
+   video.src=URL.createObjectURL(blob);
+   // There is a single scene. Keep the URL for back-forward cache restores.
+   addEventListener('pagehide',e=>{if(!e.persisted)URL.revokeObjectURL(video.src)})
+  }catch{unavailable=true;change()}
  }
  function preload(){
   if(motion.matches)return;
