@@ -21,9 +21,15 @@ const industries=[
  ['Отель','При выезде','Пока гость возвращает ключ, предложите рассказать, как прошла поездка.','Как вам проживание?',66]
 ];
 function toggle(v){topbar.classList.toggle('open',v);menu.setAttribute('aria-expanded',v)}
-menu.onclick=()=>toggle(!topbar.classList.contains('open'));
+menu.onclick=()=>{
+ const opening=!topbar.classList.contains('open');
+ toggle(opening);
+ if(opening)$('#navigation a').focus({preventScroll:true})
+};
 document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&topbar.classList.contains('open')){toggle(false);menu.focus()}});
+topbar.addEventListener('focusout',()=>requestAnimationFrame(()=>{if(!topbar.contains(document.activeElement))toggle(false)}));
+mobile.addEventListener?.('change',()=>toggle(false));
 function go(id,instant=false){toggle(false);$(id).scrollIntoView({behavior:instant||motion.matches?'instant':'smooth',block:'start'})}
 let raf=0;
 function scrollFX(){raf=0;topbar.classList.toggle('scrolled',scrollY>22);if(scrollY<innerHeight*1.6){$('.town').style.setProperty('--shift',!motion.matches&&!mobile.matches?(scrollY*.105)+'px':'0px')}}
@@ -144,7 +150,7 @@ function change(i){
  return '1–7 дек. · '+b.avg+' → 8–14 дек. · '+a.avg+' ('+(n>0?'+':'')+n.toFixed(1).replace('.',',')+')'
 }
 function report(){
- const d=stats(branch);const changed=atlas.dataset.focus!==String(branch);updateAtlas(d);if(changed&&atlas.classList.contains('lit'))illuminate();$('#showQR').textContent='QR-код филиала · '+cafes[branch]+' ↗';
+ const d=stats(branch);const changed=atlas.dataset.focus!==String(branch);updateAtlas(d);if(changed&&atlas.classList.contains('lit'))illuminate();$('#showQR').innerHTML='QR-код · '+cafes[branch]+link;
  if(staffSelect.dataset.site!==String(branch)){
   staffSelect.innerHTML='<option value="">Вся команда</option>'+people[branch].map((name,j)=>'<option value="'+j+'">'+name+'</option>').join('');
   staffSelect.dataset.site=String(branch);clearFilters();
@@ -153,6 +159,8 @@ function report(){
  $('#branches').innerHTML=cafes.map((c,i)=>{const x=stats(i);return '<button class="branch" data-branch="'+i+'" aria-pressed="'+(branch===i)+'"><strong>'+c+'<span>'+x.avg+' ★</span></strong><small>Оценки '+x.n+' · Сообщения '+x.letters+' · Переходы '+x.clicks+'</small></button>'}).join('');
  $('#graphHead').innerHTML='<b>'+cafes[branch]+'</b> · Распределение оценок';
  $('#bars').innerHTML=d.b.map((n,i)=>'<div class="col">'+n+'<i style="height:'+Math.max(.05,n*6.6/Math.max(...d.b))+'rem;animation-delay:'+i*50+'ms"></i>'+(i+1)+' ★</div>').join('');
+ const activeRow=$('#branches [aria-pressed=true]');
+ const icon=$('[data-point] svg').cloneNode(true);icon.setAttribute('aria-hidden','true');activeRow.querySelector('strong').prepend(icon);
  const impact=$('#impact');impact.hidden=!d.last;
  impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1 оценка ('+d.last.stars+' из 5) · ':'')+(d.last.text?'+1 сообщение':'+1 переход в '+d.last.map):'';
  $('#insight').innerHTML='<b>'+change(branch)+'</b><p>'+d.reason+'</p>';
@@ -175,7 +183,12 @@ $('#showQR').onclick=()=>{
  modal('Персональный QR-код · Демо',cafes[branch],'<div class="qrExample"><img src="'+codes[branch]+'" alt="QR-код для '+cafes[branch]+'"><p>'+doc[5]+' · '+people[branch][0]+'</p><p>Наведите камеру телефона или откройте ссылку. Адрес уже указан. На каждом устройстве демо запускается отдельно.</p><a class="btn" href="'+url+'" target="_blank" rel="noopener">Открыть как клиент '+link+'</a></div>');
 };
 week.onchange=report;
-$('#branches').onclick=e=>{const b=e.target.closest('[data-branch]');if(b){branch=+b.dataset.branch;report();$('[data-branch="'+branch+'"]').focus({preventScroll:true})}};
+$('#branches').onclick=e=>{
+ const b=e.target.closest('[data-branch]');if(!b)return;
+ branch=+b.dataset.branch;report();
+ $('[data-branch="'+branch+'"]').focus({preventScroll:true});
+ if(!motion.matches&&$('.graph').animate)$('.graph').animate([{opacity:.38,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'});
+};
 function stars(){return '<div class="stars" role="group" aria-label="Ваша оценка">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' из 5" data-star="'+n+'" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 15.2 8.4 22.5 9.4 17.2 14.6 18.5 22 12 18.4 5.5 22 6.8 14.6 1.5 9.4 8.8 8.4Z"/></svg></button>').join('')+'</div>'}
 function rate(root,n){root.querySelectorAll('[data-star]').forEach((b,i)=>{b.setAttribute('aria-pressed',n===i+1);b.classList.toggle('on',n>i)})}
 const stage=$('#stage'),addr=()=>cafes[selected]+' · '+(selected<2?doc[7+selected]:people[selected][0]),score=()=>rating?rating+' из 5':'Без оценки';
@@ -190,7 +203,7 @@ function render(s='guest'){
  const asset=custom?codes[selected]:root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp';
  if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  $('#siteOrigin').textContent='QR · '+addr();
- $('#qrOrigin').textContent=custom?cafes[0]+' · '+doc[7]:addr();
+ $('#qrOrigin').textContent=addr();
  let html='<p class="micro">'+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
  if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Адрес и сотрудник уже указаны в QR-коде. Поставьте оценку.</p>'+stars()+'<p class="micro">1–3 ★ · Написать директору<br>4–5 ★ · Выбрать площадку для отзыва</p><button class="example" data-quick><span>Попробовать пример · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
@@ -205,6 +218,8 @@ function render(s='guest'){
  if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
  if(s==='write'){const field=stage.querySelector('textarea');field.value=draft;field.oninput=()=>{draft=field.value;$('[data-submit]').disabled=!draft.trim()};field.oninput()}
  if(stage.querySelector('blockquote')&&manager&&records[selected].at(-1).text)stage.querySelector('blockquote').textContent='«'+records[selected].at(-1).text+'»';
+ const quote=stage.querySelector('blockquote');
+ if(quote && quote.textContent.length>90)quote.classList.add('extended');
  enter(stage);
 }
 const drafts=cafes.map(()=>null);
@@ -218,7 +233,7 @@ function commit(map){
  if(!rating||step==='manager'||Boolean(map)!==(rating>=4)||(!map&&!draft.trim()))return; clearFilters();
  records[selected].push({staff:0,stars:rating,text:map?'':draft.trim(),map});branch=selected;week.value='0';report();render('manager');
  const quote=stage.querySelector('blockquote');
- if(quote&&original&&!motion.matches){
+ if(quote&&original&&!motion.matches&&quote.animate){
  const box=quote.getBoundingClientRect();
  quote.animate([{transform:'translateY('+(original.top-box.top)+'px) scale(.65)',opacity:.35},{transform:'translateY(0) scale(1)',opacity:1}],{duration:680,easing:'cubic-bezier(.19,1,.22,1)'})
  }
@@ -257,10 +272,10 @@ function endFilm(){
  if(!film.open)return;clearTimeout(filmTimer);const q=film.querySelector('.quality');if(q)q.onclick=null;video.pause();film.close();video.removeAttribute("src");video.load();closing=false;film.classList.remove('landing');[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage)
 }
 function heroSelect(i){
- if(i>(sector?0:1)){i=0}
+ const direct=i;if(i>(sector?0:1))i=0;
  all('[data-play]').forEach(b=>b.dataset.play=String(i));
- $('#visitor strong').textContent='«'+replies[i].slice(0,-1)+'»';enter($('#visitor'));
- $('.target').setAttribute('aria-label',(sector?'Демо · ':'Смотреть видео пролёта · ')+cafes[i])
+ $('#visitor strong').textContent='«'+replies[direct].slice(0,-1)+'»';enter($('#visitor'));
+ $('.target').setAttribute('aria-label',(sector?'Смотреть видео · ':'Смотреть видео пролёта · ')+cafes[i])
 }
 
 const city=$('.fullCity');
@@ -326,7 +341,16 @@ function play(i,explicit=false){
 }
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
-all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play,!sector&&b.classList.contains('target')));
+function openGuest(example=false){
+ const i=selected;
+ drafts[i]=null;startCafe(i,true);
+ if(example){rating=2;draft=replies[i];render('write')}
+ go(mobile.matches?'.demoRight':'#demo');
+ const title=stage.querySelector('h2');title.tabIndex=-1;title.focus({preventScroll:true})
+}
+$('.intro [data-play]').onclick=()=>openGuest();
+$('.note').onclick=()=>openGuest(true);
+$('.target').onclick=()=>play(+$('.target').dataset.play,true);
 $('[data-replay]').onclick=()=>play(selected,true);
 const atlas=$('#network'),district=$('#district');
 function updateAtlas(d){
@@ -345,21 +369,33 @@ function updateAtlas(d){
   btn.querySelector('b').textContent=stats(i).avg+' ★';
  });
 }
+let cityPull;
 function illuminate(){
+ const first=!atlas.classList.contains('lit');
+
  atlas.classList.add('lit');
  const pins=all('[data-point]'),road=$('.road');
  const [x,y]=coords[branch];
  road.replaceChildren();
  const animated=!motion.matches&&typeof road.animate==='function';
+ const plane=$('.cityPlane');
+ cityPull?.cancel();
+ if(first && animated && !frugal){
+  // Pull back from the selected location. Other branches enter in distance order.
+  plane.style.transformOrigin=(x/12)+'% '+(y/7.2)+'%';
+  cityPull=plane.animate([{transform:'scale(1.32)',opacity:.36},{transform:'scale(1)',opacity:1}],{duration:1650,easing:'cubic-bezier(.2,.65,.19,1)'});
+ }
  const draw=(d,ink,width)=>{
   const p=document.createElementNS(road.namespaceURI,'path');
   p.setAttribute('d',d);p.setAttribute('stroke',ink);p.setAttribute('stroke-width',width);p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');road.append(p);
   return p;
  };
  pins.forEach((pin,j)=>{
-  const [u,v]=coords[j],delay=j===branch?0:220+125*((j-branch+6)%6);
+  const [u,v]=coords[j],delay=j===branch?0:130+Math.round(Math.hypot(u-x,v-y)*.82);
   if(animated){
    const mark=pin.querySelector('svg');mark.getAnimations().forEach(a=>a.cancel());
+   pin.getAnimations().forEach(a=>a.cancel());
+   if(first&&j!==branch)pin.animate([{opacity:0,transform:'translate(-50%,-85%)'},{opacity:1,transform:'translate(-50%,-100%)'}],{duration:680,delay,fill:'backwards',easing:'ease-out'});
    mark.animate([{opacity:.2,transform:'translateY(12px) scale(.6)'},{opacity:1,transform:'none'}],{duration:800,delay,easing:'cubic-bezier(.15,.74,.24,1)',fill:'backwards'});
   }
   if(j===branch)return;
@@ -376,7 +412,7 @@ function illuminate(){
  if(animated)$('#focusCopy').animate([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:630,easing:'ease-out'});
 }
 const coords=[[392,330],[808,330],[227,157],[963,157],[263,531],[950,531]];
-new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {threshold:.16}).observe(atlas);
+new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {rootMargin:'0px 0px -20% 0px',threshold:0}).observe(atlas);
 all('[data-point]').forEach(btn=>btn.onclick=()=>{branch=+btn.dataset.point;report()});
 $('#swapPoint').onclick=()=>{branch=(branch+1)%cafes.length;report()};
 $('#replayNet').onclick=()=>{atlas.classList.remove('lit');void atlas.offsetWidth;illuminate()};
@@ -397,7 +433,27 @@ let tracking;
 function syncStory(){if(!tracking)tracking=requestAnimationFrame(()=>{tracking=0;trace()})}
 addEventListener('scroll',syncStory,{passive:true});addEventListener('resize',syncStory);trace();
 const caseItems=all('#cases details');
-caseItems.forEach(item=>item.ontoggle=()=>{if(item.open)caseItems.forEach(other=>{if(other!==item)other.open=false})});
+const faqItems=all('#questions details');
+if(faqItems.length>6 && !location.hash.startsWith('#questions')){
+ const more=document.createElement('button');
+ more.className='link moreQuestions';more.setAttribute('aria-expanded','false');
+ const show=value=>{
+   for(const q of faqItems.slice(6))q.hidden=!value;
+   more.setAttribute('aria-expanded',String(value));
+   more.textContent=value?'Свернуть вопросы ↑':'Все вопросы ('+faqItems.length+') ↓';
+ };
+ show(false);$('#questions').append(more);
+ more.onclick=()=>{
+  const reveal=more.getAttribute('aria-expanded')!=='true';show(reveal);
+  if(reveal){faqItems[6].querySelector('summary').focus({preventScroll:true});go('#questions details:nth-child(7)')}
+  else {go('#faq');more.focus({preventScroll:true})}
+ }
+}
+caseItems.forEach(item=>item.ontoggle=()=>{
+ if(!item.open)return;
+ caseItems.forEach(other=>{if(other!==item)other.open=false});
+ if(item.getBoundingClientRect().bottom>0 && item.getBoundingClientRect().top<topbar.offsetHeight)item.scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'})
+});
 
 function utmSearch(){let tags=new URLSearchParams();for(const [k,v] of new URLSearchParams(location.search))if(/^utm_(source|medium|campaign|term|content)$/.test(k)&&/^[a-zа-яё0-9._ -]{1,85}$/i.test(v)&&!/[0-9]{10}/.test(v))tags.set(k,v);return tags.size?"?"+tags:""}
 for(const a of all(".choose a"))a.search=utmSearch();
@@ -430,7 +486,7 @@ function modal(eye,title,html){
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
 function sample(){
- if(place===sector){drafts[0]=null;startCafe(0,true);go('#demo')}
+ if(place===sector){openGuest()}
  else location.assign(root+route.slugs[place]+'/'+utmSearch()+'#demo');
 }
 $('#sample').onclick=sample;
@@ -448,13 +504,13 @@ function advice(n,g){
  return 'Подготовьте ссылки на карты и выберите, кто будет разбирать сообщения.'
 }
 function recap(){
- const contact=$('#connect'),visual=plan.place>0&&plan.place<industries.length;
+ const contact=$('#connect'),visual=Number.isInteger(plan.place)&&plan.place>=0&&plan.place<industries.length;
  contact.classList.toggle('chosen',visual);$('#venue').hidden=!visual;
- if(visual)contact.style.setProperty('--scene','url("'+new URL(root+'media/industry'+plan.place+'.webp',document.baseURI).href+'")');
+ if(visual)contact.style.setProperty('--scene','url("'+new URL(root+'media/'+(plan.place?'industry'+plan.place:'table0-light')+'.webp',document.baseURI).href+'")');
  else contact.style.removeProperty('--scene');
  const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
  $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
- $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Оставьте контакт. Обсудим, где разместить QR-код, какие площадки подключить и кто получит сообщения.';
+ $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Обсудим с вами адрес, площадки и получателя сообщений. Затем подготовим страницу отзывов и QR-код для вашей точки.';
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
  info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
@@ -475,6 +531,8 @@ function quote(n,user=true,sliding=false){
  all('[data-sign]').forEach(b=>b.disabled=n===1&&b.dataset.sign==='-1'||n===1000&&b.dataset.sign==='1');
  all('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===n));
  const t=tariff(n);
+ all('[data-tier]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.tier)===(n===1?1:n<=5?2:6)));
+ $('#toLead').innerHTML='Подключить «'+t.name+'» '+link;
  const last=calc.querySelector('h3')?.textContent;
  calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(n>1&&n<=5?'В среднем '+t.unit+' за адрес. ':'')+t.details+'</p>';
  if(last&&last!==t.name)enter(calc);
@@ -496,8 +554,15 @@ all('[data-sign]').forEach(b=>b.onclick=()=>quote(Math.min(1000,Math.max(1,amoun
 count.oninput=readCount;
 count.onkeydown=e=>{if(e.key==='Enter')count.blur()};
 range.oninput=()=>quote(+range.value,true,true);
+all('[data-tier]').forEach(el=>el.onclick=()=>{
+ const n=+el.dataset.tier;
+ if(el.getAttribute('aria-pressed')!=='true'||count.getAttribute('aria-invalid')==='true')quote(n);
+ if(mobile.matches)go('.calc')
+});
 quote(1,false);
-$('#toLead').onclick=()=>{configured=true;if(placeTouched){plan.place=place;placeTouched=false}recap()};
+function keepSelection(){configured=true;if(placeTouched){plan.place=place;placeTouched=false}recap()}
+$('#toLead').onclick=keepSelection;
+$('.trial a').onclick=keepSelection;
 function options(items,active=-1){return '<div class="options">'+items.map((v,i)=>'<button data-option="'+i+'" aria-pressed="'+(i===active)+'">'+v+link+'</button>').join('')+'</div>'}
 function optionsClick(cb){all('[data-option]').forEach(b=>b.onclick=()=>cb(+b.dataset.option))}
 function begin(goal=plan.goal,industry=placeTouched?place:plan.place,step=0){
@@ -506,15 +571,16 @@ function begin(goal=plan.goal,industry=placeTouched?place:plan.place,step=0){
 function quiz(i){
  const d=draftPlan,back='<button id="back" class="link">Назад</button>';
  if(i===0){
+ d.fromCase=false;
  modal('План запуска · 1 из 3','Что вы хотите сделать?',options(goals,d.goal));
  optionsClick(k=>{d.goal=k;quiz(1)})
  }
  if(i===1){
- modal('План запуска · 2 из 3',d.goal===2?'Кого подключим первым?':'Что у вас за бизнес?',options(labels,d.place)+back);
+ modal(d.fromCase?'План запуска':'План запуска · 2 из 3',d.goal===2?'Кого подключим первым?':'Что у вас за бизнес?',options(labels,d.place)+back);
  optionsClick(k=>{d.place=k;quiz(2)});$('#back').onclick=()=>quiz(0)
  }
  if(i===2){
- modal('План запуска · 3 из 3','Сколько адресов подключим?','<p>'+(d.goal===2?'Для первого клиента укажите число адресов одной компании.':'Число из калькулятора можно изменить.')+'</p><input id="number" aria-label="Число адресов" type="number" inputmode="numeric" min="1" max="1000" required value="'+d.count+'"><div class="actions"><button class="btn" id="next">Показать план</button>'+back+'</div>');
+ modal(d.fromCase?'Ваш план · '+labels[d.place]:'План запуска · 3 из 3','Сколько адресов подключим?','<p>'+(d.goal===2?'Для первого клиента укажите число адресов одной компании.':d.fromCase?'Укажите число адресов вашей компании. Рассчитаем стоимость и предложим, где разместить QR-код.':'Число из калькулятора можно изменить.')+'</p><input id="number" aria-label="Число адресов" type="number" inputmode="numeric" min="1" max="1000" required value="'+d.count+'"><div class="actions"><button class="btn" id="next">Показать план</button>'+back+'</div>');
  const field=$('#number');
  field.oninput=()=>{if(field.validity.valid)d.count=+field.value};
  $('#next').onclick=()=>{if(!field.reportValidity())return;d.count=+field.value;quiz(3)};$('#back').onclick=()=>quiz(1)
@@ -525,6 +591,10 @@ function quiz(i){
  $('#finish').onclick=()=>{plan={goal:d.goal,place:d.place};placeTouched=false;quote(d.count);dialog.close();go('#request')};$('#back').onclick=()=>quiz(2)
  }
 }
+all('.casePlan').forEach(el=>el.onclick=()=>{
+ const n=+el.dataset.size;
+ draftPlan={goal:n>1?1:0,place:+el.dataset.case,count:configured?amount:n,fromCase:true};quiz(draftPlan.place===5?1:2)
+});
 $('#quiz').onclick=()=>begin();
 $('#adjust').onclick=()=>begin(plan.goal,plan.place??(placeTouched?place:null));
 $('[data-agency]').onclick=e=>{e.preventDefault();begin(2,plan.place,1)};
@@ -629,7 +699,7 @@ form.onsubmit=async e=>{
   analytics('lead_submit_error');
  }finally{
   clearTimeout(timer);busy=false;
-  if(!done){send.disabled=false;send.textContent='Отправить заявку';form.querySelector('fieldset').disabled=false}
+  if(!done){send.disabled=false;send.innerHTML='Отправить заявку '+link;form.querySelector('fieldset').disabled=false}
  }
 };
 send.disabled=false;
@@ -651,7 +721,7 @@ movie.onerror=()=>state.textContent='Видео недоступно. Откро
 movie.onended=()=>state.textContent='Теперь попробуйте сами';
 $('#endOverview').onclick=()=>overview.close();
 overview.onclose=()=>clearFilm(movie);
-$('#watchDemo').onclick=()=>{overview.close();go('#demo')};
+$('#watchDemo').onclick=()=>{overview.close();openGuest()};
 const scene=$('#sceneMovie'),control=$('#sceneControl'),notice=$('#sceneNotice');
 let autoSeen=false;
 function playback(mode,caption){
