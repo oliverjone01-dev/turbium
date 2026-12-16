@@ -12,7 +12,7 @@
 <script type="application/json" id="context">{"data": ["hotel", "Отель", "Отзывы гостей отеля по QR-коду", "Каким был<br>ваш отдых?", "При выезде гость сканирует код на стойке и оценивает проживание. При 1–3 звёздах открывается форма связи с директором, при 4–5 — выбор площадки для отзыва. Вы видите результаты по каждому адресу и сотруднику.", "Отель «Берег»", "отель", "Стойка выезда", "Ресепшен", "Пришлось ждать заселения.", "Быстро оформили выезд.", "В трёх сообщениях упомянули ожидание номера.", "Гости отметили, что при выезде не было очереди.", "Попросили уточнять время завтрака.", "Дважды спрашивали о хранении багажа.", "Как горничные сообщают о готовности номера?", "Как на стойке оформляют выезд в часы пик?", "Где указаны часы завтрака?", "Видно ли камеру хранения от стойки?", "Когда попросить гостя об отзыве в отеле?", "Оставьте код у стойки выезда. Предложите рассказать, что запомнилось за всё проживание. Разделяйте ссылки разных объектов, чтобы замечания о заселении попадали в сводку нужного отеля.", "Проверьте передачу номеров смене", "Сравните время подготовки номера и выдачи ключа.", "заселение", "Узнайте, где готовые номера передают на стойку с задержкой."], "slugs": ["cafe", "salon", "clinic", "service", "hotel"], "industry": true, "index": 4, "root": "../", "film": true, "channel": "cf7", "end": "end4"}</script>
 <link rel="icon" href="../../assets/favicon.svg"><link rel="preload" href="../../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../media/industry4-preview.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="../style.css?v=58"><script defer src="../main.js?v=58"></script>
+<link rel="stylesheet" href="../style.css?v=59"><script defer src="../main.js?v=59"></script>
 </head>
 <body id="start" data-industry="4">
 <a class="jump" href="#demo">К демонстрации</a>
@@ -37,8 +37,8 @@
  <div class="type">REVMAP · Сбор отзывов по QR-коду</div>
  <h1>Отзывы гостей<br>отеля</h1>
  <p>Гость оценивает проживание при выезде. Узнайте, где задерживают заселение и какие замечания повторяются.</p>
- <div class="actions"><button data-play="0" class="btn demoCTA">Попробовать демо <i class="arr"></i></button><button class="link overview" data-overview><i class="play"></i>Обзор REVMAP <span>30 с</span></button></div>
- <div class="offer"><span>Без регистрации</span><a href="#price">От 3 000 ₽ в месяц</a></div>
+ <div class="actions"><button data-play="0" class="btn demoCTA">Пройти демо <i class="arr"></i></button><button class="link overview" data-overview><i class="play"></i>Обзор REVMAP <span>30 с</span></button></div>
+ <div class="offer"><a class="tryFree" href="#request">14 дней бесплатно</a><a href="#price">От 3 000 ₽ в месяц</a></div>
  </div><div class="partners"><span>Выберите свой бизнес</span><div class="choose"><a href="../cafe/">Кафе</a><a href="../salon/">Салон</a><a href="../clinic/">Клиника</a><a href="../service/">Автосервис</a><a href="../hotel/" aria-current="page">Отель</a></div></div>
 </section>
 <section id="how" class="wrap">
@@ -114,39 +114,30 @@
 <p>Покажите заказчику, сколько раз клиенты открывали страницу по QR-коду и переходили на карты. Выберите неделю и сохраните сводку по филиалам в PDF или TXT.</p>
 <div class="actions"><button class="btn acid" id="brief">Посмотреть сводку <i class="arr"></i></button><a class="link" href="#request" data-agency>Подключить клиента</a></div></div>
 </section>
-<section id="cases" class="wrap pad"><div><div class="type">Кейсы REVMAP</div><h2>Как компании собирают отзывы</h2><p>Клиенты REVMAP делятся результатами. В каждой истории есть ссылка на комментарий компании.</p>
-<button class="realExample" type="button" aria-haspopup="dialog">
+<section id="cases" class="wrap pad"><div><div class="type">Кейсы REVMAP</div><h2>От визита до перехода на карты</h2><p>Для салона Pandora мы посчитали переходы по данным Яндекс Метрики. Остальные истории взяли из отзывов клиентов REVMAP.</p>
+ <button class="realExample" type="button" aria-haspopup="dialog">
 <img loading="lazy" alt="" width="780" height="1060" src="../media/pandora-page.jpg">
-<span><small>Салон Pandora</small>Страница гостя после сканирования QR-кода<em>Увеличить снимок <i aria-hidden="true">+</i></em></span></button></div><div class="stories"><details open data-proof="0"><summary><small>01</small><span>Банкетный зал «Виктория»</span><em>+64</em></summary>
-<div><div class="caseResult"><strong>+64</strong><span>отзыва за сезон</span></div>
-<h3>Гости уже разъехались. Как собрать отзывы?</h3><p>После каждого банкета организаторы отправляют гостям ссылку. Человек может рассказать о вечере, даже если в зале он не заметил QR-код.</p>
-<div class="attribution">По данным клиента. </div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%92%D0%B8%D0%BA%D1%82%D0%BE%D1%80%D0%B8%D1%8F" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
-<button class="link casePlan" data-case="5" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details  data-proof="1"><summary><small>02</small><span>Салон красоты Pandora</span><em>×3</em></summary>
-<div><div class="caseResult"><strong>×3</strong><span>рост числа отзывов в карточке салона</span></div>
-<h3>QR-код на стойке или ссылка после записи?</h3><p>У стойки посетительницы сканируют QR-код. После записи салон отправляет ссылку. Замечания клиентов руководитель получает в Telegram.</p>
-<div class="attribution">По данным салона. Период сравнения не указан.</div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%A1%D0%B0%D0%BB%D0%BE%D0%BD%20%D0%BA%D1%80%D0%B0%D1%81%D0%BE%D1%82%D1%8B%20Pandora" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
-<button class="link casePlan" data-case="1" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details  data-proof="5"><summary><small>03</small><span>Похоронный Дом Бориса Гладилина</span><em>+87</em></summary>
-<div><div class="caseResult"><strong>+87</strong><span>отзывов за четыре месяца</span></div>
-<h3>Когда семья может оставить отзыв?</h3><p>Семьям дали возможность оставить отзыв, когда они сами будут готовы. По словам команды, раньше для этого не было удобного способа.</p>
-<div class="attribution">По данным клиента. </div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%9F%D0%BE%D1%85%D0%BE%D1%80%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9%20%D0%94%D0%BE%D0%BC%20%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%B0%20%D0%93%D0%BB%D0%B0%D0%B4%D0%B8%D0%BB%D0%B8%D0%BD%D0%B0" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
-<button class="link casePlan" data-case="5" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details  data-proof="3"><summary><small>04</small><span>Стоматология «Дента-Люкс»</span><em>+0,5</em></summary>
-<div><div class="caseResult"><strong>+0,5</strong><span>балла к рейтингу за первые три месяца</span></div>
-<h3>Как часто появляются новые оценки?</h3><p>Пациенты стали оставлять свежие оценки каждую неделю. По наблюдениям команды, клиника стала заметнее в поиске на картах.</p>
-<div class="attribution">По данным клиента. </div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%94%D0%B5%D0%BD%D1%82%D0%B0-%D0%9B%D1%8E%D0%BA%D1%81" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
-<button class="link casePlan" data-case="2" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details  data-proof="2"><summary><small>05</small><span>СТО «Механика»</span><em>92%</em></summary>
-<div><div class="caseResult"><strong>92%</strong><span>жалоб сервис получил напрямую</span></div>
-<h3>Что делать, если клиент уехал с вопросами?</h3><p>Автосервис получает замечание напрямую. Сотрудник звонит клиенту и обсуждает с ним спорную ситуацию до публикации отзыва в 2ГИС.</p>
-<div class="attribution">По данным клиента. СТО не указала, сколько обращений вошло в расчёт.</div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%9C%D0%B5%D1%85%D0%B0%D0%BD%D0%B8%D0%BA%D0%B0" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
-<button class="link casePlan" data-case="3" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details  data-proof="4"><summary><small>06</small><span>Сеть поминальных залов</span><em>4,3 → 4,8</em></summary>
-<div><div class="caseResult"><strong>4,3 → 4,8</strong><span>рейтинг на Яндекс Картах у сети из шести залов</span></div>
-<h3>Кто отвечает на замечания семьи?</h3><p>Сообщение получает администратор. Семья может обсудить с ним детали напрямую, без публичного обсуждения.</p>
-<div class="attribution">По данным клиента. Период изменения рейтинга не указан.</div>
-<div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%A1%D0%B5%D1%82%D1%8C%20%D0%BF%D0%BE%D0%BC%D0%B8%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B7%D0%B0%D0%BB%D0%BE%D0%B2" target="_blank" rel="noopener" class="link">Источник <i class="arr"></i></a>
+<span><small>Салон Pandora</small>Страница гостя после сканирования QR-кода<em>Увеличить снимок <i aria-hidden="true">+</i></em></span></button></div><div class="stories"><details open data-proof="1"><summary><small>01</small><span>Салон красоты Pandora</span><em>32 из 59</em></summary><div><div class="evidence">
+   <p class="period">Яндекс Метрика · 10 мая — 12 ноября 2026</p>
+   <div class="proofNumber"><strong>32</strong><span>из 59 визитов на страницу салона включали переход на карты или в каталог</span></div>
+   <div class="proofDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="proofKey"><span>32 с переходом</span><span>27 без перехода</span></div>
+   </div>
+   <h3>Какие площадки выбрали?</h3>
+   <ul class="platformProof"><li>Яндекс Карты <strong>29</strong></li><li>2ГИС <strong>7</strong></li><li>Zoon <strong>6</strong></li></ul>
+   <p class="countNote">За один визит можно открыть несколько площадок. Переход не означает, что отзыв опубликован.</p>
+   <button type="button" class="link" id="proofMethod" aria-expanded="false" aria-controls="proofMath">Как мы считали <i aria-hidden="true">+</i></button>
+   <div id="proofMath" hidden><p>В выгрузке 59 визитов. В 33 из них зафиксирована оценка, в 32 — переход на площадку. В 30 визитах были оба действия.</p><p>Метрика зарегистрировала 54 перехода. Повторные клики в одном визите мы посчитали один раз. Так получили 32 из 59, или 54,2%.</p><p>Один человек мог заходить несколько раз. В выгрузке нет отметки о тестовых визитах, поэтому они могли попасть в подсчёт.</p></div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%A1%D0%B0%D0%BB%D0%BE%D0%BD%20%D0%BA%D1%80%D0%B0%D1%81%D0%BE%D1%82%D1%8B%20Pandora" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
+<button class="link casePlan" data-case="1" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="0"><summary><small>02</small><span>Банкетный зал «Виктория»</span><em></em></summary><div><h3>Гости уже разъехались. Как собрать отзывы?</h3><p>После каждого банкета организаторы отправляют гостям ссылку. Человек может рассказать о вечере, даже если в зале он не заметил QR-код.</p>
+<div class="attribution">По данным зала, за сезон появилось 64 новых отзыва.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%92%D0%B8%D0%BA%D1%82%D0%BE%D1%80%D0%B8%D1%8F" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
+<button class="link casePlan" data-case="5" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="3"><summary><small>03</small><span>Стоматология «Дента-Люкс»</span><em></em></summary><div><h3>Как часто появляются новые оценки?</h3><p>Пациенты стали оставлять свежие оценки каждую неделю. По наблюдениям команды, клиника стала заметнее в поиске на картах.</p>
+<div class="attribution">По данным клиники, за первые три месяца рейтинг вырос на 0,5 балла.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%94%D0%B5%D0%BD%D1%82%D0%B0-%D0%9B%D1%8E%D0%BA%D1%81" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
+<button class="link casePlan" data-case="2" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="2"><summary><small>04</small><span>СТО «Механика»</span><em></em></summary><div><h3>Что делать, если клиент уехал с вопросами?</h3><p>Клиент может отправить замечание в автосервис. Сотрудник звонит клиенту и обсуждает с ним спорную ситуацию.</p>
+<div class="attribution">Команда СТО описала, как работает с обращениями. Сколько вопросов удалось решить, мы не проверяли.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%9C%D0%B5%D1%85%D0%B0%D0%BD%D0%B8%D0%BA%D0%B0" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
+<button class="link casePlan" data-case="3" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="5"><summary><small>05</small><span>Похоронный Дом Бориса Гладилина</span><em></em></summary><div><h3>Когда семья может оставить отзыв?</h3><p>Семьям дали возможность оставить отзыв, когда они сами будут готовы. По словам команды, раньше для этого не было удобного способа.</p>
+<div class="attribution">По данным компании, за четыре месяца появилось 87 новых отзывов.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%9F%D0%BE%D1%85%D0%BE%D1%80%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9%20%D0%94%D0%BE%D0%BC%20%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%B0%20%D0%93%D0%BB%D0%B0%D0%B4%D0%B8%D0%BB%D0%B8%D0%BD%D0%B0" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
+<button class="link casePlan" data-case="5" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="4"><summary><small>06</small><span>Сеть поминальных залов</span><em></em></summary><div><h3>Кто отвечает на замечания семьи?</h3><p>Сообщение получает администратор. Семья может обсудить с ним детали напрямую, без публичного обсуждения.</p>
+<div class="attribution">По словам команды, сервисом пользуются в шести залах.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%A1%D0%B5%D1%82%D1%8C%20%D0%BF%D0%BE%D0%BC%D0%B8%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B7%D0%B0%D0%BB%D0%BE%D0%B2" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
 <button class="link casePlan" data-case="5" data-size="6">Подобрать план <i class="arr"></i></button></div></div></details></div></section>
 <section id="price" class="wrap pad">
 <div class="spread"><div><div class="type">Тарифы · Выберите число адресов</div><h2>Сколько стоит<br>REVMAP в месяц?</h2></div><p class="sideText">Для ссылки на одну карточку хватит бесплатного QR-кода. REVMAP связывает оценку с адресом и сотрудником. Вы видите обращения к директору и переходы на карты в одном отчёте.</p></div>
@@ -163,7 +154,7 @@
 <section id="faq" class="wrap pad"><h2>Вопросы о сервисе</h2><div id="questions"><details><summary>Чем REVMAP отличается от бесплатного QR-кода на карты?</summary><p>Для перехода в одну карточку достаточно бесплатной ссылки. REVMAP нужен, если вы хотите дать клиенту выбор площадок, получать личные сообщения и сравнивать обращения по адресам за разные недели.</p></details><details><summary>Что такое REVMAP?</summary><p>REVMAP — сервис сбора отзывов для бизнеса. Клиент открывает страницу по QR-коду. После оценки он видит форму для директора или список площадок. В отчёте по адресам видны оценки, сообщения и переходы.</p></details><details><summary>Когда попросить гостя об отзыве в отеле?</summary><p>Оставьте код у стойки выезда. Предложите рассказать, что запомнилось за всё проживание. Разделяйте ссылки разных объектов, чтобы замечания о заселении попадали в сводку нужного отеля.</p></details><details><summary>Обязательно устанавливать приложение?</summary><p>Страница открывается в браузере. Для публикации отзыва площадка может попросить войти в аккаунт.</p></details><details><summary>Переход на карты считается отзывом?</summary><p>Нет. REVMAP показывает переходы. Публикацию и модерацию отзыва определяет площадка.</p></details><details><summary>Как сравнивать, если у меня один адрес?</summary><p>Сравните две недели по одному адресу. Вместе со средней оценкой посмотрите число ответов и повторяющиеся темы.</p></details><details><summary>Как клиент выбирает филиал?</summary><p>В QR-коде уже указан адрес. Ссылка с Садовой откроет страницу именно этого филиала. Название филиала появится в отчёте автоматически.</p></details><details><summary>Что происходит после оценки?</summary><p>В демо при 1–3 звёздах открывается личное сообщение директору, при 4–5 звёздах — выбор площадки. Для отправки сообщения нужно нажать кнопку. Демо работает на учебных данных.</p></details><details><summary>Можно ли отправить ссылку вместо QR-кода?</summary><p>Да. Короткую ссылку можно отправить после визита. Печатный код можно разместить на чеке, упаковке или бейдже сотрудника.</p></details><details><summary>Как понимать рейтинг сотрудников?</summary><p>Он показывает активность по персональным кодам. Смотрите на число визитов вместе с конверсией. Два перехода из двух визитов ещё мало говорят о работе за неделю.</p></details><details><summary>Где я увижу сообщение клиента?</summary><p>В личном кабинете. Если нужны уведомления в Telegram, уточните их подключение при запуске.</p></details><details><summary>Можно ли оформить страницу под свой бренд?</summary><p>Да, можно использовать логотип и фирменные цвета. Условия оформления и состав аналитики зависят от тарифа.</p></details><details><summary>Что доступно агентствам?</summary><p>В демо можно сравнить филиалы и сохранить сводку для клиента. Ведение нескольких компаний и условия доступа обсудим при подключении.</p></details><details><summary>Что попадёт в заявку?</summary><p>Контактные данные, компания, город и выбранный план. Если вы пришли по рекламной ссылке, передаются и её метки. Сообщения и оценки из демо остаются в этой вкладке.</p></details></div></section>
 <section id="request" class="dark pad">
  <div class="wrap inbox">
- <div id="connect"><div class="type">Заявка на подключение</div><h2>Начнём с одного адреса?</h2>
+ <div id="connect"><div class="type">Заявка на пробные 14 дней</div><h2>Начнём с одного адреса?</h2>
  <p id="recap"></p><p id="summary" hidden></p><div id="briefPlan" hidden></div>
  <div class="planActions"><button class="link" id="adjust">Подобрать план</button><button class="link" id="copyPlan" hidden>Скопировать план</button><span id="copyStatus" role="status"></span></div>
  <div id="venue" hidden></div></div>
@@ -176,7 +167,7 @@
  <input name="website" type="text" tabindex="-1" autocomplete="off" hidden>
  <label class="consent"><input name="consent" type="checkbox" required value="yes">Согласен на обработку моих данных командой REVMAP для ответа по заявке.</label>
  </fieldset>
- <button type="submit" id="sendLead" disabled class="btn acid">Отправить заявку <i class="arr"></i></button>
+ <button type="submit" id="sendLead" disabled class="btn acid">Запросить 14 дней бесплатно <i class="arr"></i></button>
  <p id="feedback" role="status" tabindex="-1"></p>
  </form>
  <div id="fallback" hidden>Если здесь не получилось, доступна <a id="reserve" class="link" href="https://revmap.ru/#lead" rel="noopener" target="_blank">форма на revmap.ru</a>. План придётся указать заново.</div>
@@ -187,7 +178,7 @@
 <footer class="wrap"><a href="#start"><img class="logo" src="../../assets/Revmap-black.svg" alt="REVMAP"></a><span>REVMAP · 2026</span><a class="link" href="#start">Наверх ↑</a></footer>
 <dialog id="overview" aria-label="REVMAP за 30 секунд"><div class="screenTop"><span>Как работает REVMAP · Пример кафе</span><button type="button" id="endOverview" aria-label="Закрыть видео">×</button></div>
  <video preload="none" playsinline muted controls aria-label="От сообщения гостя до отчёта по филиалам" aria-describedby="storyTranscript"></video>
- <div class="screenBottom"><span id="watchState" role="status">Видео без звука</span><button class="btn acid" id="watchDemo">Попробовать демо <i class="arr"></i></button></div>
+ <div class="screenBottom"><span id="watchState" role="status">Видео без звука</span><button class="btn acid" id="watchDemo">Пройти демо <i class="arr"></i></button></div>
  <p id="storyTranscript" hidden>Гость сканирует код и пишет, что ждал завтрак полчаса. Директор видит сообщение с Садовой и три упоминания долгого ожидания за неделю. Второй официант выходит на выдачу. В учебном примере среднее время подачи по журналу кафе сокращается с 24 до 15 минут.</p></dialog>
  <dialog id="movie" aria-label="Демонстрация REVMAP"><video playsinline muted preload="none"></video><button class="btn light small" id="skip">Пропустить видео</button></dialog>
 <dialog id="modal" aria-labelledby="modalTitle"><button id="close" aria-label="Закрыть">×</button><div id="content"></div></dialog>

@@ -749,7 +749,7 @@ function recap(){
  else contact.style.removeProperty('--scene');
  const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
  $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
- $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+' — '+t.cost+' в месяц':'Обсудим с вами адрес, площадки и получателя сообщений. Затем подготовим страницу отзывов и QR-код для вашей точки.';
+ $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+'. После пробного периода — '+t.cost+' в месяц':'Обсудим с вами адрес, площадки и получателя сообщений. Затем подготовим страницу отзывов и QR-код для вашей точки.';
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
  info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
@@ -802,6 +802,13 @@ quote(1,false);
 function keepSelection(){configured=true;if(placeTouched){plan.place=place;placeTouched=false}recap()}
 $('#toLead').onclick=keepSelection;
 $('.trial a').onclick=keepSelection;
+$('.tryFree').onclick=keepSelection;
+$('#proofMethod').onclick=()=>{
+ const hidden=!$('#proofMath').hidden;
+ $('#proofMath').hidden=hidden;
+ $('#proofMethod').setAttribute('aria-expanded',String(!hidden));
+ $('#proofMethod i').textContent=hidden?'+':'−'
+};
 function options(items,active=-1){return '<div class="options">'+items.map((v,i)=>'<button data-option="'+i+'" aria-pressed="'+(i===active)+'">'+v+link+'</button>').join('')+'</div>'}
 function optionsClick(cb){all('[data-option]').forEach(b=>b.onclick=()=>cb(+b.dataset.option))}
 function begin(goal=plan.goal,industry=placeTouched?place:plan.place,step=0){
@@ -944,7 +951,7 @@ form.onsubmit=async e=>{
   analytics('lead_submit_error');
  }finally{
   clearTimeout(timer);busy=false;
-  if(!done){send.disabled=false;send.innerHTML='Отправить заявку '+link;form.querySelector('fieldset').disabled=false}
+  if(!done){send.disabled=false;send.innerHTML='Запросить 14 дней бесплатно '+link;form.querySelector('fieldset').disabled=false}
  }
 };
 send.disabled=false;
@@ -1014,3 +1021,144 @@ else if(/^[1-4]$/.test(query.get('s'))){
 
 
 $('.realExample').onclick=()=>modal('Снимок от 16 декабря 2026 года','Страница салона Pandora','<img class="enlarged" width="780" height="1060" src="'+root+'media/pandora-page.jpg" alt="Салон Pandora предлагает оценить визит по пятибалльной шкале"><p class="footnote">Источник — revmap.ru/pandora/. Снимок показан для знакомства с сервисом.</p>');
+
+// The guest comments are scripted examples. No customer data is loaded here.
+function streetSequence(scene){
+ const frame=scene.querySelector('.streetStage'),video=scene.querySelector('video');
+ const voices=Array.from(scene.querySelectorAll('.voice'));
+ const toggle=scene.querySelector('#runStreet'),label=toggle.querySelector('span');
+ const slow=()=>frugal;
+ const compact=matchMedia('(max-width:700px)');
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ const smooth=x=>{const u=clamp(x);return u*u*(3-2*u)};
+ const time=[.045,.19,.375,.51];
+ let active=false,manual=false,failed=false,ready=false,requested=false;
+ let resume=null,position=0,destination=0,pending=0,manualStart=0;
+ const auto=()=>!motion.matches&&!slow()&&!failed;
+ const smallClip=()=>compact.matches||slow();
+ $('#streetTrial').onclick=keepSelection;
+ if(!video.canPlayType('video/mp4'))return;
+ function draw(r){
+  scene.style.setProperty('--shot',r.toFixed(4));
+  voices.forEach((node,i)=>{
+   const show=smooth((r-time[i])/.102);
+   const leave=compact.matches?smooth((r-time[i]-.16)/.105):smooth((r-.54-i*.075)/.155);
+   const blip=(1-leave)*show;
+   node.style.opacity=motion.matches?0:blip.toFixed(3);
+   node.style.transform='translate(-50%,-50%) translateY('+((1-show)*35-leave*28).toFixed(2)+'px) scale('+(0.84+.16*show-.16*leave).toFixed(3)+')';
+  })
+ }
+ function seek(){
+  if(!ready||manual||video.seeking||!Number.isFinite(video.duration))return;
+  const at=destination*Math.max(0,video.duration-1/30);
+  if(Math.abs(video.currentTime-at)>.016){video.currentTime=at;return}
+  draw(destination)
+ }
+ function sync(){
+  pending=0;
+  if(!active||failed)return;
+  if(manual){
+   draw(clamp(video.currentTime/video.duration)||0);
+   if(!video.paused&&!video.ended)pending=requestAnimationFrame(sync);
+   return
+  }
+  if(!auto())return;
+  const box=scene.getBoundingClientRect(),top=parseFloat(getComputedStyle(frame).top)||0;
+  position=clamp((top-box.top)/Math.max(1,box.height-frame.offsetHeight));
+  const natural=smooth((position-.01)/.9);
+  destination=natural;
+  if(resume){
+   const {at,value}=resume;
+   destination=position>=at?value+(1-value)*clamp((position-at)/Math.max(.001,1-at)):value*position/Math.max(at,.001);
+   if(position===0||position===1)resume=null
+  }
+  seek()
+ }
+ function queue(){if(!pending&&active)pending=requestAnimationFrame(sync)}
+ function control(){
+  const playing=!video.paused&&!video.ended&&manual;
+  toggle.classList.toggle('playing',playing);
+  label.textContent=playing?'Пауза':manual&&video.currentTime>.1&&!video.ended?'Продолжить':video.ended||destination>.98?'Сначала':'Смотреть 8 с'
+ }
+ function load(){
+  if(requested||failed)return;
+  requested=true;video.preload='auto';video.muted=true;
+  video.src=root+'media/quarter'+(smallClip()?'-small':'')+'.mp4?v=59'
+ }
+ function reset(){
+  video.pause();manual=false;resume=null;
+  scene.classList.toggle('scrub',auto());
+  if(active&&auto())load();
+  if(!auto()){scene.classList.remove('loaded');draw(0)}
+  queue();control()
+ }
+ video.addEventListener('loadeddata',()=>{
+  ready=true;if(auto()||manual)scene.classList.add('loaded');queue()
+ });
+ video.addEventListener('seeked',()=>{
+  if(manual)return;
+  if(ready&&auto())scene.classList.add('loaded');
+  draw(clamp(video.currentTime/video.duration));control();if(active)seek()
+ });
+ video.addEventListener('error',()=>{
+  failed=true;scene.classList.remove('loaded');toggle.hidden=true;draw(0);
+  scene.classList.remove('scrub')
+ });
+ video.addEventListener('playing',()=>{scene.classList.add('loaded');queue();control()});
+ video.addEventListener('ended',()=>{draw(1);control()});
+ video.addEventListener('pause',control);
+ toggle.hidden=false;
+ toggle.addEventListener('click',()=>{
+  if(manual&&!video.paused){video.pause();return}
+  load();
+  if(!manual||video.ended)video.currentTime=0;
+  manual=true;manualStart=scrollY;label.textContent='Загрузка…';
+  video.play().catch(e=>{if(e.name!=='AbortError'){manual=false;label.textContent='Смотреть 8 с';queue()}})
+ });
+ const observe=new IntersectionObserver(([e])=>{
+  active=e.isIntersecting;
+  if(!active){
+   video.pause();manual=false;resume=null;
+   if(failed)scene.classList.remove('scrub');
+   return
+  }
+  if(auto()){load();if(ready)scene.classList.add('loaded')}
+  queue()
+ });
+ observe.observe(scene);
+ new IntersectionObserver(([e],io)=>{
+  if(e.isIntersecting&&auto()){load();io.disconnect()}
+ },{rootMargin:'640px 0px'}).observe(scene);
+ addEventListener('scroll',()=>{
+  if(!active)return;
+  if(manual&&auto()&&Math.abs(scrollY-manualStart)>48){
+   const box=scene.getBoundingClientRect(),top=parseFloat(getComputedStyle(frame).top)||0;
+   const at=clamp((top-box.top+manualStart-scrollY)/Math.max(1,box.height-frame.offsetHeight));
+   resume={at,value:clamp(video.currentTime/video.duration)||0};
+   video.pause();manual=false;control()
+  }
+  if(!manual)queue()
+ },{passive:true});
+ addEventListener('resize',queue);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();else queue()});
+ motion.addEventListener?.('change',reset);
+ reset()
+}
+if($('#street'))streetSequence($('#street'));
+
+
+// Web fonts and the demo above can move a deep link while the page opens.
+if(['#street','#cases'].includes(location.hash)&&$(location.hash)){
+ const target=$(location.hash),initial=location.hash;
+ let interacted=false;
+ const cancel=()=>{interacted=true};
+ const events=['wheel','pointerdown','touchstart','keydown'];
+ events.forEach(name=>addEventListener(name,cancel,{once:true,passive:true}));
+ addEventListener('load',async()=>{
+  await document.fonts.ready;
+  requestAnimationFrame(()=>{
+   if(!interacted&&location.hash===initial)target.scrollIntoView({block:'start',behavior:'instant'});
+   events.forEach(name=>removeEventListener(name,cancel))
+  })
+ },{once:true})
+}
