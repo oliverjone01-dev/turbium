@@ -12,7 +12,8 @@
 <script type="application/json" id="context">{"data": ["cafe", "Кафе", "Отзывы гостей кафе по QR-коду", "От одного гостя<br>до всей сети", "Гость сканирует QR-код на столе. Можно написать в кафе или перейти на карты. Сравните, где задерживают заказы и что говорят о подаче.", "Кафе «Линия»", "кафе", "Стол 7", "Стол 3", "Ждали завтрак полчаса.", "Кофе принесли холодным.", "В сообщениях трижды упомянули долгое ожидание завтрака.", "Гости хвалят бариста. В одном сообщении пожаловались на остывший кофе.", "В двух сообщениях попросили добавить места у окна.", "Два гостя попросили добавить безлактозное молоко.", "На каком этапе утром скапливаются заказы?", "Сколько времени проходит от приготовления кофе до подачи?", "В какие часы заняты все места у окна?", "Как часто гости спрашивают безлактозное молоко?", "Когда предложить гостю оставить отзыв?", "Положите карточку рядом со счётом. Пока гость ждёт расчёта, он может описать визит. Отдельный код для каждого адреса поможет понять, в каком кафе нужно проверить время подачи.", "Обсудите подачу с утренней сменой", "Сверьте время заказа и выдачи завтраков на двух кухнях.", "завтраки", "Выберите адрес и неделю. Сопоставьте оценки с тем, что гости написали о визите."], "slugs": ["cafe", "salon", "clinic", "service", "hotel"], "industry": true, "index": 0, "root": "../", "film": true, "channel": "cf7", "end": "industry0"}</script>
 <link rel="icon" href="../../assets/favicon.svg"><link rel="preload" href="../../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../media/city-preview.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="../style.css?v=50"><script defer src="../main.js?v=50"></script>
+<link rel="stylesheet" href="../style.css?v=51"><script defer src="../main.js?v=51"></script>
+<script defer src="../city.js?v=51"></script>
 </head>
 <body id="start" data-industry="0">
 <a class="jump" href="#demo">К демонстрации</a>
@@ -24,12 +25,13 @@
 </div></header>
 <main>
 <section class="hero">
-<div class="town">
+<div class="town"><div class="cityFrame">
 <img src="../media/city-preview.webp" alt="" class="previewCity" fetchpriority="high">
 <img alt="Здание кафе с геометкой REVMAP" class="fullCity" decoding="async">
-<button type="button" class="target" aria-label="Запустить демо выбранного кафе" data-play="0"></button>
+<canvas aria-hidden="true"></canvas><svg viewBox="0 0 1152 648" class="lights" aria-hidden="true"></svg>
+<button type="button" class="target" aria-label="Смотреть видео пролёта в кафе" data-play="0"><span class="hint">Смотреть пролёт</span><span class="launchFilm"></span></button></div>
 <div class="signal">
-  <div class="pick"><button data-pick-cafe="0" aria-pressed="true">Садовая, 8</button><button data-pick-cafe="1" aria-pressed="false">Мира, 12</button></div>
+  <div class="pick"><button data-pick-cafe="0" aria-pressed="true">Садовая, 8</button><button data-pick-cafe="1" aria-pressed="false">Мира, 12</button><button type="button" id="cityPause" aria-label="Остановить анимацию города"></button></div>
   <button type="button" data-play="0" class="note"><span id="visitor" aria-live="polite"><small>Пример сообщения · Демо</small><strong>«Ждали завтрак полчаса»</strong></span><span class="launch"><i class="arr"></i></span></button>
 </div>
 </div>
@@ -123,7 +125,7 @@
  <p id="feedback" role="status" tabindex="-1"></p>
  </form>
  <div id="fallback" hidden>Если здесь не получилось, доступна <a id="reserve" class="link" href="https://revmap.ru/#lead" rel="noopener" target="_blank">форма на revmap.ru</a>. План придётся указать заново.</div>
- <noscript><style>.target,.signal,.intro button,.demo,.calc,.gallery,.agency,#leadForm,#fullStory,.netActions button,#request button,#report button, #district,#report .analysis,#menu{display:none!important}.intro{padding-bottom:8rem}.partners{position:static}.hero{display:block;height:auto;padding-top:8rem}</style><a href="https://revmap.ru/#lead" class="btn acid">Оставить заявку на revmap.ru</a></noscript>
+ <noscript><style>#cityPause,.target,.signal,.intro button,.demo,.calc,.gallery,.agency,#leadForm,#fullStory,.netActions button,#request button,#report button, #district,#report .analysis,#menu{display:none!important}.intro{padding-bottom:8rem}.partners{position:static}.hero{display:block;height:auto;padding-top:8rem}</style><a href="https://revmap.ru/#lead" class="btn acid">Оставить заявку на revmap.ru</a></noscript>
  </div></div>
 </section>
 </main><section id="printReport" hidden></section>
@@ -132,7 +134,7 @@
  <video preload="none" playsinline muted controls aria-label="От сообщения гостя до отчёта по филиалам" aria-describedby="storyTranscript"></video>
  <div class="screenBottom"><span id="watchState" role="status">Видео без звука</span><button class="btn acid" id="watchDemo">Попробовать демо <i class="arr"></i></button></div>
  <p id="storyTranscript" hidden>Гость сканирует код и пишет, что ждал завтрак полчаса. Управляющий видит сообщение с Садовой и три упоминания долгого ожидания за неделю. Он сравнивает две точки и проверяет время подачи завтрака.</p></dialog>
- <dialog id="movie" aria-label="Демонстрация REVMAP"><video playsinline muted preload="none"></video><button class="btn light small" id="skip">Пропустить видео</button></dialog>
+ <dialog id="movie" aria-label="Демонстрация REVMAP"><video playsinline muted preload="none"></video><span class="flightInfo"></span><button class="btn light small" id="skip">Пропустить видео</button></dialog>
 <dialog id="modal" aria-labelledby="modalTitle"><button id="close" aria-label="Закрыть">×</button><div id="content"></div></dialog>
-<noscript><style>.target,.signal,.intro button,.demo,.calc,.gallery,.agency,#leadForm,#fullStory,.netActions button,#request button,#report button, #district,#report .analysis,#menu{display:none!important}.intro{padding-bottom:8rem}.partners{position:static}.hero{display:block;height:auto;padding-top:8rem}</style>Для интерактивного демо включите JavaScript. <a href="https://revmap.ru/">Перейти на REVMAP</a></noscript>
+<noscript><style>#cityPause,.target,.signal,.intro button,.demo,.calc,.gallery,.agency,#leadForm,#fullStory,.netActions button,#request button,#report button, #district,#report .analysis,#menu{display:none!important}.intro{padding-bottom:8rem}.partners{position:static}.hero{display:block;height:auto;padding-top:8rem}</style>Для интерактивного демо включите JavaScript. <a href="https://revmap.ru/">Перейти на REVMAP</a></noscript>
 </body></html>

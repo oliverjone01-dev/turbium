@@ -144,17 +144,17 @@ all('[data-cafe]').forEach(b=>b.onclick=()=>{if(+b.dataset.cafe!==selected){star
 $('#tryOther').onclick=()=>{startCafe(1-branch);go('#demo')};
 let closing=false,filmTimer;
 function finishFlight(){if(motion.matches){endFilm();return}
- if(closing||!film.open)return;
+ if(closing||!film.open)return;if(!film.animate||!video.animate){endFilm();return}
  closing=true;
  go('#demo',true);
  requestAnimationFrame(()=>{
   if(!film.open)return;
-  const rect=$('.photo').getBoundingClientRect(),w=innerWidth,h=innerHeight;
+  const rect=$('.photo').getBoundingClientRect(),w=innerWidth,h=innerHeight,from=video.getBoundingClientRect(),position=getComputedStyle(video).objectPosition;
   const to='inset('+rect.top+'px '+Math.max(0,w-rect.right)+'px '+Math.max(0,h-rect.bottom)+'px '+rect.left+'px)';
   const into={duration:720,easing:'cubic-bezier(.62,.01,.17,1)',fill:'forwards'};
   film.classList.add('landing');
   film.animate([{clipPath:'inset(0px 0px 0px 0px)'},{clipPath:to}],into);
-  const anim=video.animate([{width:w+'px',height:h+'px',transform:'translate(0,0)',objectPosition:'68% 50%'},{width:rect.width+'px',height:rect.height+'px',transform:'translate('+rect.left+'px,'+rect.top+'px)',objectPosition:getComputedStyle($('#table')).objectPosition}],into);
+  const anim=video.animate([{width:from.width+'px',height:from.height+'px',transform:'translate('+from.left+'px,'+from.top+'px)',objectPosition:position},{width:rect.width+'px',height:rect.height+'px',transform:'translate('+rect.left+'px,'+rect.top+'px)',objectPosition:getComputedStyle($('#table')).objectPosition}],into);
   anim.onfinish=endFilm
  })
 }
@@ -165,7 +165,7 @@ function heroSelect(i){
  all('[data-pick-cafe]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pickCafe===i));
  all('[data-play]').forEach(b=>b.dataset.play=String(i));
  $('#visitor strong').textContent='«'+replies[i].slice(0,-1)+'»';enter($('#visitor'));
- $('.target').setAttribute('aria-label','Демо · '+cafes[i])
+ $('.target').setAttribute('aria-label',(sector?'Демо · ':'Смотреть видео пролёта · ')+cafes[i])
 }
 all('[data-pick-cafe]').forEach(b=>b.onclick=()=>{
  const i=+b.dataset.pickCafe;
@@ -181,22 +181,34 @@ function play(i,explicit=false){
  startCafe(i);const net=navigator.connection;
  const slow=net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<2);
  if((!explicit&&(motion.matches||slow))||!route.film){go('#demo');return}
- video.style.setProperty('--x',sector?'65%':'50%');const lite=slow||mobile.matches||(net&&net.downlink<8);
- video.src=root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4';
+ video.style.setProperty('--x',sector?'65%':'50%');const lite=sector?(slow||mobile.matches||(net&&net.downlink<8)):!!(net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<1.35));
+ film.classList.toggle('cafeFlight',!sector);
+ const detail=film.querySelector('.flightInfo');
+ if(detail)detail.textContent=doc[5]+' · '+cafes[i];
+ film.style.setProperty('--elapsed','0%');
+ video.src=root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4'+(sector?'':'?v=51');
  film.showModal();
  if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
- if(!motion.matches)video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
+ if(!motion.matches&&innerWidth>innerHeight)video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
  let last=0,stalled=performance.now();
+ function beginFlight(){
+   video.play().catch(e=>{if(e.name!=='AbortError'&&film.open)endFilm()});
+ }
  function watch(){ if(!film.open||closing)return;
- if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
- if(performance.now()-stalled>(explicit?10000:2200)){endFilm();return}
+ if(document.hidden)stalled=performance.now();if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
+ if(last===0&&!sector&&!lite&&!video.src.includes('-lite')&&performance.now()-stalled>3100){
+    stalled=performance.now();
+    video.src=video.src.replace('.mp4','-lite.mp4');
+    beginFlight()
+ }
+ if(performance.now()-stalled>(explicit?18000:5200)){endFilm();return}
  filmTimer=setTimeout(watch,250)}watch();
- video.play().catch(endFilm);
- function pan(){if(!film.open)return;const f=Math.min(1,Math.max(0,(video.currentTime-2.65)/2.2));video.style.setProperty('--x',(sector?65:50+18*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
+ beginFlight();
+ function pan(){if(!film.open||closing)return;if(video.duration)film.style.setProperty('--elapsed',100*video.currentTime/video.duration+'%');const f=Math.min(1,Math.max(0,(video.currentTime-3.97)/1.48));video.style.setProperty('--x',(sector?65:50+12*f*f*(3-2*f))+'%');requestAnimationFrame(pan)}pan();
 }
 video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
-all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play));
+all('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play,!sector&&b.classList.contains('target')));
 $('[data-replay]').onclick=()=>play(selected,true);
 const atlas=$('#network'),district=$('#district');
 function updateAtlas(d){
@@ -480,7 +492,7 @@ const lowData=()=>frugal||Boolean(conn&&(conn.saveData||conn.downlink<3||/2g|3g/
 function clearFilm(el){el.pause();el.removeAttribute('src');el.load()}
 $('[data-overview]').onclick=()=>{
  stopScene();
- movie.src=root+'media/overview'+(matchMedia('(orientation: portrait)').matches?'-mobile':'')+(lowData()?'-lite':'')+'.mp4';
+ movie.src=root+'media/overview'+(matchMedia('(orientation: portrait)').matches?'-mobile':'')+(lowData()?'-lite':'')+'.mp4?v=51';
  overview.showModal();state.textContent='Загружаем видео…';
  movie.play().catch(()=>{if(overview.open&&!movie.error)state.textContent='Нажмите ▶ для просмотра'});
 };
@@ -506,7 +518,7 @@ function stopScene(){
 }
 function showScene(){
  autoSeen=true;
- const src=root+'media/'+(place?'film'+place:'sadovaya')+(mobile.matches||lowData()?'-lite':'')+'.mp4';
+ const src=root+'media/'+(place?'film'+place:'sadovaya')+(mobile.matches||lowData()?'-lite':'')+'.mp4'+(place?'':'?v=51');
  if(scene.getAttribute('src')!==src)scene.src=src;
  notice.textContent='';
  playback('playing','Пауза');
