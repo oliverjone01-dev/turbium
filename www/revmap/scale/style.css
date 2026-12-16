@@ -523,7 +523,7 @@ h1{letter-spacing:-.054em}
 .cityPlane{position:absolute;width:max(100%,1250px);aspect-ratio:5/3;left:50%;top:53%;translate:-50% -50%;transform-origin:33% 46%}
 #network[data-focus="1"] .cityPlane{transform-origin:67% 46%}
 .cityPlane img,.road{position:absolute;width:100%;height:100%;inset:0}
-.cityPlane img{mask-image:radial-gradient(ellipse 68% 53%,#000 24%,#0009 61%,transparent 94%)}
+
 .road{color:var(--lime);filter:drop-shadow(0 0 6px #d9e26380)}
 #district:after{position:absolute;content:"";pointer-events:none;inset:0;background:linear-gradient(#101410 0%,#10141011 37%,transparent 53%,#101410e0 81%,#101410 98%);z-index:1}
 [data-point]{position:absolute;left:32.6667%;top:45.83%;transform:translate(-50%,-100%);z-index:2;flex-direction:column;gap:8px;color:var(--paper);filter:drop-shadow(0 8px 15px #0009)}
@@ -938,7 +938,7 @@ body[data-industry="0"] .town:after{display:none}
  #network{padding-block:clamp(25px,3.4vh,60px)}
  #network .focusPanel{margin-top:clamp(364px,45vh,515px)}
  #network .cityPlane{height:clamp(490px,58vh,700px);width:min(100%,1100px);top:53%}
- #network .cityPlane img{mask-image:radial-gradient(ellipse 55% 58%,#000 25%,#000b 60%,transparent 94%)}
+
  #network .netHead h2{font-size:clamp(42px,3.85vw,78px)}
  #network .netActions{max-width:42%}
  #focusCopy h3{font-size:clamp(22px,1.9vw,36px)}
@@ -1242,7 +1242,7 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
 #branches .branch[aria-pressed=true]{border-top-color:var(--lime)}
 #branches .branch:focus-visible{outline-offset:1px}
 #network .cityPlane{will-change:auto}
-#network .cityPlane img{mask-image:radial-gradient(ellipse 55% 59%,#000 33%,#000c 63%,transparent 97%)}
+
 #network [data-point] span{background:#141911}
 #network .netMetric>span{max-width:9em}
 #stage blockquote.extended{font-size:clamp(18px,1.6vw,30px);line-height:1.28}
@@ -1301,3 +1301,143 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
  #request #connect h2{font-size:clamp(45px,4.05vw,74px)}
 }
 
+
+/* The play centre shares the SVG's star centre at (1358,582), not the bottom of the pin. */
+.crest{position:absolute;left:43.014706%;top:27.777778%;width:13.97059%;height:auto;pointer-events:none}
+.cityFrame .target{left:49.92647%;top:38.039216%;height:21.4%}
+.cityFrame .target .launchFilm{position:relative;width:clamp(32px,3.08vw,56px);flex:none;border:0;box-shadow:0 0 0 1px #fff7cf99,0 3px 11px #0004}
+.cityFrame .launchFilm:after{inset:0;width:auto}
+.cityFrame .launchFilm:before{width:37%;height:42%;margin:0;transform:translateX(9%)}
+.grade:before{content:'';position:absolute;z-index:-1;left:50%;top:calc(100% - 6px);width:42%;height:calc(var(--rise) + 8px);transform:translateX(-50%);background:linear-gradient(to bottom,var(--tone),transparent);opacity:var(--wake);clip-path:polygon(0 0,100% 0,54% 100%,46% 100%)}
+.grade{filter:drop-shadow(0 2px 3px #3925132e)}
+/* Continuous falloff, including all four sides while the map pulls back. */
+#network .cityPlane img{
+ --edge:transparent 1%,#0000000c 5%,#0005 12%,#000c 19%,#000 27%,#000 73%,#000c 81%,#0005 88%,#0000000c 95%,transparent 99%;
+ -webkit-mask-image:linear-gradient(90deg,var(--edge)),linear-gradient(var(--edge));
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,var(--edge)),linear-gradient(var(--edge));mask-composite:intersect;
+}
+#outcome{isolation:isolate;position:relative;overflow:hidden;background:#101410}
+.turnPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-2;opacity:.74;transition:transform 1.65s var(--ease),filter 1.2s}
+#outcome:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c100df5 0%,#101410c9 32%,#10141042 85%),linear-gradient(#101410,transparent 36%,transparent 64%,#101410a6)}
+#outcome[data-beat="1"] .turnPhoto{transform:scale(1.1) translateX(-3%)}
+#outcome[data-beat="2"] .turnPhoto{transform:scale(1.025);filter:brightness(1.18) saturate(1.15)}
+.sceneLayout{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);align-items:center;padding-block:clamp(56px,5.5vw,108px);min-height:clamp(600px,47vw,900px)}
+.sceneHead,#turnCopy,.turnFoot{grid-column:1/8}
+.sceneHead{align-self:start}
+.sceneHead>span{color:var(--lime);font-size:.88rem}
+.beats,.depth{display:flex;gap:clamp(16px,2.3vw,48px);align-items:center}
+.beats{margin-top:1.15rem}
+.beats button,.depth button{color:#dbdfd6;font-size:.94rem;font-weight:500;border-bottom:2px solid #fff3;transition:border-color .45s,color .4s;padding:0 0 .25em}
+.beats [aria-pressed=true],.depth [aria-pressed=true]{color:var(--lime);border-color:currentColor}
+#turnCopy{padding:2.5rem 0;align-self:start;min-height:15rem}
+#turnTitle{max-width:15em;font-size:clamp(43px,4.3vw,84px);line-height:1.04}
+#turnText{margin-top:1.1rem;max-width:31em;color:#f1f1ec;line-height:1.48}
+.turnFoot{display:flex;gap:1.6rem;align-self:end;align-items:center;flex-wrap:wrap}
+.turnFoot .arr{transform:rotate(45deg)}
+#outcome[data-beat="2"] .arr{transform:rotate(225deg)}
+.dial{grid-column:8/-1;grid-row:1/4;width:100%;align-self:center;justify-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;aspect-ratio:1;text-align:center;color:var(--paper);background:radial-gradient(circle,#111610f7 0%,#0b100cee 35%,#12171180 57%,transparent 72%)}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;color:var(--lime)}
+#scaleMarks{transform-origin:center}
+#hand{transition:stroke-dashoffset 1.1s cubic-bezier(.16,.82,.26,1)}
+.dial strong{font-weight:500;font-size:clamp(105px,10vw,192px);line-height:1;letter-spacing:-.08em;padding-right:.08em}
+.dial span,.dial small{font-size:clamp(14px,1.08vw,20px);max-width:60%;text-wrap:balance;line-height:1.15}
+#clockCaption{position:absolute;bottom:69%;color:var(--lime)}
+#measure{position:absolute;top:68%}
+#beforeMark{position:absolute;top:75%;color:var(--lime)}
+.depth{margin:0 0 1.6rem}
+#compactStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:0 0 1.35rem}
+#compactStats dt{color:var(--muted);font-size:.83rem}
+#compactStats dd{margin:0;font-size:2.25rem;letter-spacing:-.05em}
+#report:not([data-depth=network]) :is(#branches,.reportLinks a,#exportWeek),
+#showMoreData[aria-expanded=false]:not([hidden]) + #funnelStart,
+#showMoreData[aria-expanded=false] span+span,#showMoreData[aria-expanded=true] span:first-child{display:none}
+#report:not([data-depth=network]) .analysis .graph{grid-column:1/-1;max-width:850px;width:100%}
+#report[data-depth=agency] :is(.analysis,.reportLinks,#decision,#impact){display:none}
+#agencyView{padding:1.5rem 0;border-block:1px solid var(--line)}
+#agencyView strong{font-size:1.55rem;line-height:1.15;letter-spacing:-.045em;font-weight:540}
+#agencyView p{margin:1rem 0 1.5rem}
+#showMoreData{margin:1rem 0;color:var(--lime)}
+#cases .caseResult{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1rem}
+.caseResult strong{font-size:clamp(44px,4.1vw,78px);letter-spacing:-.065em;font-weight:580;line-height:1}
+.caseResult span{color:var(--muted);font-size:.93rem;max-width:30em}
+#cases .footnote{margin:1rem 0 0;max-width:27em}
+.sourceExample{font-size:.9rem;margin-bottom:.8rem}
+#optional{grid-column:1/-1;border:0}
+#optional summary{display:flex;align-items:center;justify-content:flex-start;gap:.6em;min-height:44px;font-size:.88rem;padding:0;color:#e1e5d9}
+#optional summary:after{display:none}
+#optional summary:before{content:'+';color:var(--lime);font-size:1.4em}
+#optional[open] summary:before{content:'−'}
+#optional label{display:block;margin:.85rem 0}
+@media(max-width:960px){
+ .turnFoot{gap:.75rem}
+ .dial strong{font-size:11vw}
+ .dial span,.dial small{font-size:13px}
+ #clockCaption{bottom:67%}
+ #measure{top:67%}
+ #beforeMark{top:74%}
+}
+@media(max-width:700px){
+ .sceneLayout{display:flex;flex-direction:column;align-items:stretch;padding:2.6rem 0;min-height:0}
+ .sceneHead{width:100%}
+ .beats,.depth{gap:0;justify-content:space-between;margin-top:.6rem}
+ .beats button,.depth button{font-size:clamp(14px,3.9vw,17px)}
+ .dial{width:min(76vw,310px);margin:1rem auto .6rem}
+ .dial strong{font-size:min(23vw,94px)}
+ #clockCaption{bottom:68%;max-width:55%}
+ #turnCopy{padding:0 0 1.25rem;min-height:0}
+ #turnTitle{font-size:clamp(31px,8vw,44px)}
+ #turnText{margin-top:.75rem;font-size:16px}
+ .turnFoot{align-self:stretch;gap:8px;justify-content:space-between}
+ .turnFoot .btn{padding-inline:16px;font-size:clamp(14px,3.9vw,17px);gap:.7em}
+ .turnFoot .link{font-size:15px}
+ #outcome:before{background:linear-gradient(#101410 0%,#1014104d 30%,#101410cc 57%,#101410 90%)}
+ .turnPhoto{height:85%;object-position:60% 50%}
+ #compactStats{gap:4px}
+ #compactStats dt{font-size:clamp(12px,3.6vw,16px)}
+}
+@media(prefers-reduced-motion:reduce){#hand,.turnPhoto,.beats button{transition:none!important}}
+
+
+#network .cityPlane{z-index:1}
+#network #district:after{display:none}
+#focusCopy .followStory{margin-top:.2rem;color:var(--lime);gap:.6em;font-size:.88rem}
+#focusCopy .followStory i{transform:rotate(135deg)}
+#cases .sourceExample{display:flex;width:fit-content;margin-bottom:1.1rem}
+#cases details div>b{display:block;width:fit-content}
+#cases .caseResult strong{white-space:nowrap}
+#outcome .dial{background:radial-gradient(circle,#101510fc 0%,#101510e0 45%,#101510a1 58%,transparent 71%)}
+#outcome .dial svg{overflow:visible}
+#outcome .dial #hand{filter:drop-shadow(0 0 6px #d9e26355)}
+#outcome .dial #scaleMarks{transition:transform 1.25s var(--ease)}
+#outcome[data-beat="1"] #scaleMarks{transform:rotate(90deg)}
+#outcome[data-beat="2"] #scaleMarks{transform:rotate(180deg)}
+#outcome:not([data-beat="0"]) #clockCaption{max-width:53%}
+body:not([data-industry="0"]) #outcome .turnPhoto{width:208%;max-width:none;object-position:0% center;transform-origin:left center;filter:brightness(.95)}
+#outcome .turnFoot{gap:1.3rem}
+#turnCopy{padding-right:1.1rem}
+@media(max-width:700px){
+ #outcome .turnFoot{gap:8px}
+ #turnCopy{padding-right:0}
+ #outcome .turnPhoto{object-position:35% 50%}
+ #outcome .dial{width:min(69vw,285px)}
+ #outcome .dial strong{font-size:min(21vw,88px)}
+ #clockCaption{bottom:67%}
+ #outcome .dial small,#outcome .dial span{font-size:clamp(12px,3.25vw,14px)}
+ #turnText{font-size:clamp(15px,4vw,17px)}
+}
+@media(prefers-reduced-motion: reduce){#outcome .dial #scaleMarks{transition:none}}
+
+#network{border-bottom:none}
+.turnPhoto{-webkit-mask-image:linear-gradient(#000 70%,transparent 100%);mask-image:linear-gradient(#000 70%,transparent 100%)}
+#outcome:after{position:absolute;content:"";inset:auto 0 0;height:16%;z-index:-1;background:linear-gradient(transparent,var(--ink));pointer-events:none}
+@media(max-width:700px){
+ #network .cityPlane img{
+   -webkit-mask-image:linear-gradient(90deg,transparent 6%,#0002 10%,#000 26%,#000 74%,#0002 90%,transparent 94%),linear-gradient(transparent,#000 24%,#000 66%,#0003 82%,transparent 92%);
+   mask-image:linear-gradient(90deg,transparent 6%,#0002 10%,#000 26%,#000 74%,#0002 90%,transparent 94%),linear-gradient(transparent,#000 24%,#000 66%,#0003 82%,transparent 92%)
+ }
+}
+#focusCopy .followStory{padding-right:12px;max-width:100%}
+#focusCopy .followStory i{flex:none}
+.turnBackdrop{position:absolute;inset:0;overflow:hidden;z-index:-2}
+.turnBackdrop .turnPhoto{z-index:auto}

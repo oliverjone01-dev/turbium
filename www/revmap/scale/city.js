@@ -5,47 +5,17 @@
  if(!view)return;
  const canvas=view.querySelector('canvas'),g=canvas.getContext('2d'),btn=document.querySelector('#cityPause');
  const points=[
- // Roof point, grade, outline of the business below it
- [747,287,5,[[693,340],[783,289],[783,369],[693,425]]],
- [440,307,3,[[393,326],[497,369],[497,460],[393,401]]],
- [757,457,2,[[696,476],[807,528],[807,623],[696,565]]],
- [432,188,4,[[390,211],[477,180],[477,223],[390,251]]],
- [755,174,1,[[719,180],[788,199],[788,236],[719,218]]]
+ [747,287,5],[440,307,3],[757,457,2],[432,188,4],[755,174,1]
  ];
  const colors=['','#801836','#dc3826','#f47b26','#ffb529','#ffda38'];
- const ns='http://www.w3.org/2000/svg';
- const lights=view.querySelector('svg.lights');
- const pins=points.map(([x,y,r,face])=>{
-   const color=colors[r],group=document.createElementNS(ns,'g');
-   const add=(parent,name,attrs)=>{
-     const node=document.createElementNS(ns,name);
-     for(const [attr,value] of Object.entries(attrs))node.setAttribute(attr,value);
-     parent.append(node);return node
-   };
-   // Feathered reflected light behind the parapet, fading through the window bays.
-   const defs=add(lights,'defs',{});
-   const grad=add(defs,'radialGradient',{id:'aura'+r});
-   for(const [offset,opacity] of [[0,.47],[.45,.21],[1,0]])add(grad,'stop',{offset,'stop-color':color,'stop-opacity':opacity});
-   const [A,B,C,D]=face,angle=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
-   const w=Math.hypot(B[0]-A[0],B[1]-A[1]),u=(A[0]+B[0])/2,v=(A[1]+B[1])/2;
-   const glow=add(group,'g',{transform:'translate('+u+' '+v+') rotate('+angle+')',fill:'url(#aura'+r+')'});
-   add(glow,'ellipse',{cx:0,cy:1,rx:w*.74,ry:31});
-   add(glow,'ellipse',{cx:0,cy:1,rx:w*.61,ry:7,opacity:.96});
-   add(glow,'ellipse',{cx:0,cy:1,rx:w*.52,ry:1.7,fill:'#fffad5',opacity:.63});
-   for(const [a,b] of [[A,D],[B,C]]){
-     add(group,'ellipse',{cx:a[0],cy:a[1]+(b[1]-a[1])*.28,rx:9,ry:(b[1]-a[1])*.56,fill:'url(#aura'+r+')',opacity:.55})
-   }
-   for(let j=0;j<6;j++){
-     const t=(j+.5)/6;
-     add(group,'ellipse',{cx:D[0]+(C[0]-D[0])*t,cy:D[1]+(C[1]-D[1])*t-9,rx:10,ry:16,fill:'url(#aura'+r+')',opacity:j%3===1?.3:.72})
-   }
-   lights.append(group);
+ const pins=points.map(([x,y,r])=>{
+   const color=colors[r];
    const mark=document.createElement('span');
    mark.setAttribute('aria-hidden','true');mark.className='grade grade'+r;
    mark.style.cssText='left:'+x/11.52+'%;top:'+y/6.48+'%;--tone:'+color;
    mark.innerHTML='<b>'+r+'<svg viewBox="0 0 20 20"><path fill="currentColor" d="M10 0 13 6.5 20 7.4 15 12.3 16.2 19.5 10 16.2 3.8 19.5 5 12.3 0 7.4 7 6.5Z"/></svg></b>';
    view.append(mark);
-   return {mark,group,r};
+   return {mark,r};
  });
  const pi=Math.PI;
  function path(ps,fill){
@@ -159,13 +129,16 @@
     const dist=Math.hypot(a-x,b-y),k=((t+start)*8.8/dist)%2,f=k<1?k:2-k;
     walker(x+f*(a-x),y+f*(b-y),t+start,(a-x)*(b-y)>0?1:-1,c,y<450?.83:1.06)
   }
-  pins.forEach(({mark,group,r},i)=>{
+  pins.forEach(({mark,r},i)=>{
     const phase=(t+29.3-5.4*i)%27;
     const narrow=innerWidth<701;
     const p=Math.max(0,Math.min(1,phase/1.48,((narrow?7.4:8.8)-phase)/1.65));
     const k=p*p*(3-2*p);
-    group.style.opacity=Math.min(1,k*1.65);mark.style.opacity=k;
-    mark.style.transform='translate(-50%,-100%) translateY('+((1-k)*11-1.2*Math.sin(Math.min(1,phase/1.6)*pi))+'px) scale('+(.92+k*.08)+')'
+    mark.style.opacity=k;
+    const rise=Math.min(1,phase/2.15),h=(narrow?28:46)*(1-(1-rise)**3);
+    mark.style.setProperty('--rise',h+'px');
+    mark.style.setProperty('--wake',Math.max(.24,1-Math.max(0,phase-2)*.23));
+    mark.style.transform='translate(-50%,-100%) translateY('+((narrow?10:15)-h)+'px) scale('+(.9+k*.1)+')'
   });
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
