@@ -80,8 +80,8 @@ nav a:before{content:"";position:absolute;bottom:6px;left:0;right:0;height:1px;b
 .stars{display:flex;gap:4px;margin:1.05rem 0}
 .stars button{width:clamp(43px,4.15vw,76px);aspect-ratio:1;transition:transform .38s var(--ease)}
 .stars svg{width:90%;stroke:currentColor;fill:transparent;stroke-linejoin:round;stroke-width:1.18;transition:fill .2s}
-.stars .on svg,.stars:has(button:hover) button:not(button:hover~button) svg{fill:currentColor}
-.stars button:hover{transform:rotate(-7deg) scale(1.12)}
+.stars .on svg,#stage.aiming .stars:has(button:hover) button:not(button:hover~button) svg{fill:currentColor}
+#stage.aiming .stars button:hover{transform:rotate(-7deg) scale(1.12)}
 .outline,.pill{box-shadow:inset 0 0 0 1px #797c73;color:var(--ink);background:transparent}
 textarea{display:block;width:100%;border:1px solid #898c81;background:var(--paper);border-radius:12px;padding:.8em;resize:vertical;min-height:108px;margin:.6em 0}
 blockquote{font-size:clamp(30px,3.45vw,58px);margin:.6em 0;overflow-wrap:anywhere;white-space:pre-line}
@@ -653,12 +653,6 @@ h1{letter-spacing:-.054em}
 #decision{padding:1.5rem 0 0 1.4rem;border-left:3px solid var(--lime);margin-top:2rem;display:grid;gap:.5rem;padding-top:0}
 #decision span{color:var(--lime);font-size:.92rem}
 #decision strong{font-size:clamp(22px,2vw,38px);font-weight:510;line-height:1.16;letter-spacing:-.035em;max-width:40em}
-#sceneMovie{position:absolute;inset:0;z-index:-2;object-fit:cover;object-position:66% center;width:100%;height:100%;opacity:0;transition:opacity .32s;pointer-events:none}
-#sceneMovie.visible{opacity:1}
-#sceneControl{position:absolute;z-index:2;right:1.6rem;top:1.55rem;display:flex;align-items:center;gap:.65em;background:var(--lime);color:var(--ink);border-radius:2em;padding:.85em 1.3em;font-weight:600;font-size:.96rem;min-height:44px}
-#sceneControl:hover{background:#fff}
-#sceneControl[data-mode=playing] i{clip-path:polygon(0 0,34% 0,34% 100%,66% 100%,66% 0,100% 0,100% 100%,0 100%)}
-#sceneNotice:not(:empty){position:absolute;top:5.4rem;right:1.6rem;color:white;background:#151611;padding:.3rem}
 #overview{color:white;background:#151611;width:min(96vw,1280px,calc((100dvh - 160px)*16/9));max-height:98dvh}
 #overview video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#10120f;max-height:calc(100dvh - 126px)}
 .screenTop,.screenBottom{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.6rem 1.2rem;font-size:.94rem}
@@ -689,9 +683,6 @@ h1{letter-spacing:-.054em}
 .thread article{gap:.85rem;padding-bottom:1.5rem}
 .thread p{font-size:1rem}
 .thread h3{margin-top:.25rem}
-#sceneMovie{height:60%}
-#sceneControl{top:.9rem;right:.9rem;font-size:.87rem}
-#sceneNotice:not(:empty){top:4.2rem;right:.9rem}
 #decision{padding-left:1rem}
 #connect #recap{font-size:1.04rem}
 }
@@ -715,7 +706,6 @@ h1{letter-spacing:-.054em}
 #sheet{grid-template-columns:minmax(0,1fr);justify-content:stretch}
 @media(min-width:961px){#sheet{left:68%;top:54%}}
 @media(max-width:700px){.agency img{right:-19%;height:max(24rem,86vw)}#sheet{left:46%}}
-#sceneMovie.visible{transition:opacity .18s}
 @media(prefers-reduced-motion:reduce){#sceneMovie.visible{transition:none}}
 
 @media(min-width:961px) and (max-width:1160px){#navigation{gap:1.1rem;white-space:nowrap;font-size:14px}#navigation a[href="#faq"]{display:none}}
@@ -1254,7 +1244,6 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
 .num #count{width:100%;min-width:0;padding-inline:0;font-variant-numeric:tabular-nums;font-size:clamp(46px,5vw,92px)}
 .num button{flex:none}
 #cost .actions #quiz{margin:0}
-#sceneControl{gap:.65em}
 #cost .btn{white-space:normal}
 #industry button:focus-visible{outline-offset:2px}
 #stage h2:focus:not(:focus-visible){outline:none}
@@ -1441,3 +1430,91 @@ body:not([data-industry="0"]) #outcome .turnPhoto{width:208%;max-width:none;obje
 #focusCopy .followStory i{flex:none}
 .turnBackdrop{position:absolute;inset:0;overflow:hidden;z-index:-2}
 .turnBackdrop .turnPhoto{z-index:auto}
+
+/* Keep the code and all player controls in separate areas. */
+#places .gallery{background:#131610;isolation:isolate;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));height:auto;min-height:clamp(480px,42vw,760px)}
+#places .gallery:before{display:none}
+#shots{grid-row:1;grid-column:1/-1;background-repeat:no-repeat;background-size:cover;background-position:var(--focus) center;display:block;align-self:stretch;position:relative;border-radius:0;touch-action:pan-y pinch-zoom}
+#shots:before{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(90deg,#0e100df7 0%,#0e100dbd 24%,#0e100d73 42%,transparent 56%)}
+#shots:active{scale:1}
+#shots:focus-visible{outline-offset:-5px}
+#places .caption{pointer-events:none;z-index:1;grid-column:1/8;grid-row:1;width:100%;padding:clamp(28px,3.25vw,62px);gap:2.4rem}
+#places .caption button{pointer-events:auto}
+#places .galleryBar,#places .galleryActions,#sceneControl{display:flex;align-items:center;justify-content:flex-start;gap:12px}
+#places .galleryBar{gap:10px}
+#places .circle{width:var(--control,50px);height:var(--control,50px);font-family:Arial,sans-serif;font-weight:400;line-height:1;flex:none;color:white;background:#1014105c;border-color:#ffffff75}
+#places .circle:hover{color:var(--ink);background:var(--lime)}
+#places #counter{font-weight:530;letter-spacing:-.02em;position:static;color:var(--lime);background:transparent;padding:0;min-width:8.2em;margin-right:.75rem}
+#places #sceneText p{line-height:1.46;color:#f3f4ef;margin-top:.8rem;max-width:20em}
+#places #sceneText h3{max-width:11em}
+#places .galleryActions{gap:clamp(18px,2vw,40px);flex-wrap:wrap}
+#sceneControl{gap:.65em;font-size:clamp(15px,1.18vw,22px);color:white;font-weight:530;white-space:nowrap;letter-spacing:-.02em;justify-self:start}
+#sceneControl i{color:var(--lime);width:.84em}
+#sceneControl small{font-size:.88em;color:var(--lime);font-weight:500}
+#sceneControl:hover span{text-decoration:underline;text-underline-offset:5px}
+#places #sample{margin:0;gap:16px}
+#places #industry{gap:clamp(18px,2.3vw,44px)}
+#industry button.pill,#industry button.pill:hover{font-size:clamp(16px,1.46vw,26px);line-height:1.25;font-weight:520;letter-spacing:-.037em;border:0;border-radius:0;padding:0 0 .35em;background:none;color:#60645b;border-bottom:2px solid transparent;transform:none}
+#industry button.pill[aria-pressed=true],#industry button.pill:hover{color:var(--ink);border-color:currentColor}
+#industry button.pill[aria-pressed=true]{font-weight:640}
+#sceneControl:focus-visible{outline-color:var(--lime)}
+#places .spread{align-items:end}
+.photoNav button{font-size:.88em}
+#stage>.micro:first-child{color:#4d5546;line-height:1.45}
+#stage .stars{gap:clamp(4px,.55vw,10px)}
+#stage .stars button{min-height:44px;min-width:44px}
+#cases details[open] .caseResult{padding-bottom:.45rem}
+#cases details[open] .caseResult span{max-width:32em}
+#cases details[open] p{padding-bottom:.25rem}
+#cases .stories details[open]>div{padding-bottom:1.65rem}
+#cases .stories details summary small{font-variant-numeric:tabular-nums}
+#report .depth{align-items:stretch}
+#report #visitMetrics{row-gap:1.4rem}
+#overview .screenBottom span{line-height:1.2}
+@media(min-width:701px) and (max-width:1120px){
+ #places .caption{grid-column:1/7;padding:30px 8px 30px 30px}
+ #places .galleryActions{gap:14px;align-items:flex-start;flex-direction:column}
+ #places #sceneText h3{font-size:clamp(32px,3.7vw,44px)}
+ #places #sceneText p{font-size:16px;max-width:17em}
+ #places .gallery{min-height:520px}
+ #shots{background-position:57% center}
+ #shots:before{background:linear-gradient(90deg,#0c0f0cf5,#0c0f0caa 36%,transparent 56%)}
+}
+@media(max-width:700px){
+ #places .gallery{min-height:0;display:flex;flex-direction:column;isolation:isolate;margin-top:16px}
+ #places #shots{display:block;width:100%;aspect-ratio:1.26;min-height:0;background-position:var(--focus) center}
+ #shots:before{background:none}
+ #places .caption{display:grid;grid-template-columns:1fr;gap:18px;padding:16px clamp(16px,5vw,30px) 24px}
+ #places .galleryBar{gap:8px}
+ #places #counter{margin-right:auto;min-width:auto;font-size:.96rem}
+ #places .galleryBar .circle{width:44px;height:44px}
+ #places #sceneText h3{font-size:clamp(27px,7vw,38px);max-width:none}
+ #places #sceneText p{font-size:16px;max-width:30em;margin-top:.55rem}
+ #places .galleryActions{gap:8px;justify-content:space-between}
+ #places #sample{font-size:14px;padding:0 15px;gap:10px}
+ #places #sceneControl{font-size:15px;gap:8px}
+ #places #sceneControl .play{width:11px}
+ #places #industry{display:flex;gap:0 14px;justify-content:space-between}
+ #industry button.pill,#industry button.pill:hover{font-size:clamp(13px,3.5vw,19px)}
+ #fullStory{margin-top:.65rem}
+ #overview .screenTop{font-size:14px}
+ #overview .screenBottom .btn{font-size:14px;gap:12px;flex-shrink:0}
+ #overview #watchState{font-size:12px}
+ .photoNav button{font-size:13px}
+}
+@media(max-width:405px){
+ #places #industry{gap:0 9px}
+ #places .galleryActions{gap:8px}
+ #places #sample{padding:0 14px;font-size:14px}
+ #places #sceneControl{gap:6px;font-size:14px}
+}
+@media(max-width:359px){
+ #places #industry{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px}
+ #places .galleryActions #sample{padding:0 12px;font-size:13px}
+ #places #sceneControl{font-size:13px}
+ #places #sample i{display:none}
+ #stage .stars{justify-content:space-between;gap:0}
+ #overview .screenBottom{gap:5px}
+}
+@media(max-height:530px) and (orientation:landscape){#overview .screenBottom{padding-block:0}}
+

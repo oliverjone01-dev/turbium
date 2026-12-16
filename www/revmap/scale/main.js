@@ -14,10 +14,10 @@ const near=new IntersectionObserver(entries=>{for(const entry of entries)if(entr
 all('[data-src],#connect').forEach(n=>near.observe(n));
 const cafes=['Садовая, 8','Мира, 12'],replies=doc.slice(9,11),maps=['Яндекс Карты','2ГИС','Zoon'];
 const industries=[
- ['Кафе','Вместе со счётом','Поставьте табличку на стол. Гость сможет написать о визите, пока ждёт расчёта.','Как прошёл визит?',69],
+ ['Кафе','Вместе со счётом','Поставьте табличку на стол. Гость сможет оценить завтрак, пока ждёт расчёта.','Как прошёл визит?',69],
  ['Салон','У зеркала мастера','Попросите оценить стрижку, когда клиент увидит результат.','Как вам стрижка?',65],
- ['Клиника','На стойке регистрации','После приёма спросите, удобно ли было записаться. Медицинские данные для этого не нужны.','Как прошла запись?',67],
- ['Автосервис','При выдаче ключей','Предложите оценить, насколько понятно мастер объяснил работу и стоимость.','Как вам сервис?',66],
+ ['Клиника','На стойке регистрации','После приёма спросите, удобно ли было записаться. Пациенту не нужно сообщать медицинские данные.','Как прошла запись?',67],
+ ['Автосервис','При выдаче ключей','Положите табличку рядом с актом. Спросите, понятно ли мастер объяснил стоимость ремонта.','Как вам сервис?',66],
  ['Отель','При выезде','Пока гость возвращает ключ, предложите рассказать, как прошла поездка.','Как вам проживание?',66]
 ];
 function toggle(v){topbar.classList.toggle('open',v);menu.setAttribute('aria-expanded',v)}
@@ -192,7 +192,12 @@ $('#branches').onclick=e=>{
 function stars(){return '<div class="stars" role="group" aria-label="Ваша оценка">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' из 5" data-star="'+n+'" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 15.2 8.4 22.5 9.4 17.2 14.6 18.5 22 12 18.4 5.5 22 6.8 14.6 1.5 9.4 8.8 8.4Z"/></svg></button>').join('')+'</div>'}
 function rate(root,n){root.querySelectorAll('[data-star]').forEach((b,i)=>{b.setAttribute('aria-pressed',n===i+1);b.classList.toggle('on',n>i)})}
 const stage=$('#stage'),addr=()=>cafes[selected]+' · '+(selected<2?doc[7+selected]:people[selected][0]),score=()=>rating?rating+' из 5':'Без оценки';
+stage.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||!e.target.closest('[data-star]'))return;
+ stage.classList.add('aiming')
+});
 function render(s='guest'){
+ stage.classList.remove('aiming');
  step=s;const manager=s==='manager';
  $('.demoRight').classList.toggle('manager',manager);
  $('#role').textContent=manager?'Демо · Управляющий':'Демо · '+['Гость','Клиент','Пациент','Клиент','Гость'][sector];
@@ -204,9 +209,9 @@ function render(s='guest'){
  if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  $('#siteOrigin').textContent='QR · '+addr();
  $('#qrOrigin').textContent=addr();
- let html='<p class="micro">'+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
+ let html='<p class="micro">'+doc[5]+' · '+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
- if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Адрес и сотрудник уже указаны в QR-коде. Поставьте оценку.</p>'+stars()+'<p class="micro">1–3 ★ · Написать директору<br>4–5 ★ · Выбрать площадку для отзыва</p><button class="example" data-quick><span>Попробовать пример · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
+ if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Поставьте оценку. Адрес и сотрудник уже указаны.</p>'+stars()+'<p class="micro">1–3 ★ · Написать директору<br>4–5 ★ · Выбрать площадку для отзыва</p><button class="example" data-quick><span>Попробовать пример · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
  if(s==='write')html+='<h2>Напишите директору</h2><p>Опишите, что случилось. Сообщение останется в демо.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение директору" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
  if(s==='maps')html+='<h2>Где оставить отзыв?</h2><p>Выберите площадку. В демо мы покажем переход в отчёте. Ничего не публикуется.</p><div class="options channels">'+maps.map((m,i)=>'<button data-to="'+i+'"><span aria-hidden="true">'+['Я','2','Z'][i]+'</span>'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
@@ -253,23 +258,17 @@ stage.onclick=e=>{
 $('[data-reset]').onclick=()=>{records.forEach(a=>a.length=0);drafts.fill(null);week.value='0';branch=selected;clearFilters();order.value='rate';report();startCafe(selected,true)};
 $('#tryOther').onclick=()=>{drafts[selected]=null;startCafe(selected,true);go('#demo')};
 let closing=false,filmTimer,preferredQuality;
-function finishFlight(){if(motion.matches){endFilm();return}
- if(closing||!film.open)return;if(!film.animate||!video.animate){endFilm();return}
+function finishFlight(){
+ if(!film.open||closing)return;
+ if(motion.matches||!film.animate){endFilm();return}
  closing=true;
  go('#demo',true);
- requestAnimationFrame(()=>{
-  if(!film.open)return;
-  const rect=$('.photo').getBoundingClientRect(),w=innerWidth,h=innerHeight,from=video.getBoundingClientRect(),position=getComputedStyle(video).objectPosition;
-  const to='inset('+rect.top+'px '+Math.max(0,w-rect.right)+'px '+Math.max(0,h-rect.bottom)+'px '+rect.left+'px)';
-  const into={duration:720,easing:'cubic-bezier(.62,.01,.17,1)',fill:'forwards'};
-  film.classList.add('landing');
-  film.animate([{clipPath:'inset(0px 0px 0px 0px)'},{clipPath:to}],into);
-  const anim=video.animate([{width:from.width+'px',height:from.height+'px',transform:'translate('+from.left+'px,'+from.top+'px)',objectPosition:position},{width:rect.width+'px',height:rect.height+'px',transform:'translate('+rect.left+'px,'+rect.top+'px)',objectPosition:getComputedStyle($('#table')).objectPosition}],into);
-  anim.onfinish=endFilm
- })
+ // Reveal the destination without flying the camera back out of the cafe.
+ const fade=film.animate([{opacity:1},{opacity:0}],{duration:360,easing:'ease-out',fill:'forwards'});
+ fade.onfinish=endFilm;
 }
 function endFilm(){
- if(!film.open)return;clearTimeout(filmTimer);const q=film.querySelector('.quality');if(q)q.onclick=null;video.pause();film.close();video.removeAttribute("src");video.load();closing=false;film.classList.remove('landing');[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage)
+ if(!film.open)return;clearTimeout(filmTimer);const q=film.querySelector('.quality');if(q)q.onclick=null;video.pause();film.close();video.removeAttribute("src");video.load();closing=false;[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage);const heading=stage.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})
 }
 function heroSelect(i){
  const direct=i;if(i>(sector?0:1))i=0;
@@ -304,7 +303,6 @@ function play(i,explicit=false){
  video.src=source();
  film.showModal();
  if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
- if(!motion.matches&&innerWidth>innerHeight)video.animate([{transform:'translateX('+(!mobile.matches?'21%':'0')+') scale(1.08)'},{transform:'translateX(0) scale(1)'}],{duration:740,easing:'cubic-bezier(.25,.8,.22,1)'});
  let last=0,stalled=performance.now();
  function beginFlight(){
    video.play().catch(e=>{if(e.name!=='AbortError'&&film.open)endFilm()});
@@ -350,8 +348,8 @@ function openGuest(example=false){
 }
 $('.intro [data-play]').onclick=()=>openGuest();
 $('.note').onclick=()=>openGuest(true);
-$('.target').onclick=()=>play(+$('.target').dataset.play,true);
-$('[data-replay]').onclick=()=>play(selected,true);
+$('.target').onclick=()=>sector?overviewFilm(sector):play(+$('.target').dataset.play,true);
+$('[data-replay]').onclick=()=>sector?overviewFilm(sector):play(selected,true);
 const atlas=$('#network'),district=$('#district');
 function updateAtlas(d){
  const last=d.last;
@@ -555,22 +553,39 @@ for(const a of all(".choose a"))a.search=utmSearch();
 let placeTouched=false;
 const tabs=$('#industry'),shots=$('#shots');
 tabs.innerHTML=industries.map((v,i)=>'<button data-place="'+i+'" class="pill">'+v[0]+'</button>').join('');
-shots.innerHTML=industries.map(([title,,,,pos],i)=>'<img loading="lazy" decoding="async" src="'+root+'media/'+(i?'industry'+i:'table0')+'.webp?v=55" alt="'+title+' · Размещение таблички с QR-кодом" style="--focus:'+pos+'%">').join('');
 function choosePlace(i,user=true){
  if(user)placeTouched=true;
  place=(i+industries.length)%industries.length;
  const [,title,desc]=industries[place];
- all('#shots img').forEach((img,k)=>{img.classList.toggle('active',k===place);img.setAttribute('aria-hidden',k!==place);if(k===place&&scrollY>0)img.loading='eager'});
+ const art=root+'media/'+(place?'industry'+place:'table0'+(frugal?'-light':''))+'.webp?v=55';
+ shots.setAttribute('aria-label','Открыть демо · '+industries[place][0]);
+ shots.style.setProperty('--focus',industries[place][4]+'%');
+ const poster=new Image();poster.decoding='async';
+ shots.dataset.poster=art;
+ shots.style.backgroundImage='none';
+ poster.onload=()=>{
+  if(shots.dataset.poster!==art)return;
+  shots.style.backgroundImage='url("'+art+'")';
+  if(!motion.matches&&shots.animate)shots.animate([{opacity:.28},{opacity:1}],{duration:350,easing:'ease-out'})
+ };
+ poster.onerror=()=>{if(shots.dataset.poster===art)shots.textContent='Открыть демо'};
+ shots.textContent='';
+ if(user)poster.src=art;
+ else {
+  const io=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){io.disconnect();if(shots.dataset.poster===art)poster.src=art}},{rootMargin:'450px'});
+  io.observe(shots)
+ }
+ $('#sceneControl').setAttribute('aria-label','Смотреть видео · '+industries[place][0]+' · 30 секунд');
  all('[data-place]').forEach((btn,k)=>{btn.setAttribute('aria-pressed',k===place);if(place===k)tabs.scrollTo({left:btn.offsetLeft-tabs.clientWidth/2+btn.clientWidth/2,behavior:motion.matches?'instant':'smooth'})});
- $('#fullStory').href=root+route.slugs[place]+'/'+utmSearch();$('#fullStory').textContent='Весь сценарий · '+industries[place][0];
- $('#counter').textContent='0'+(place+1)+' / 05';
- $('#sceneText').innerHTML='<h3>'+title+'</h3><p>'+desc+'</p>';enter($('#sceneText'));if(user)switchScene()
+ $('#fullStory').href=root+route.slugs[place]+'/'+utmSearch();$('#fullStory').textContent='Весь сценарий · '+industries[place][0]+' ↗';$('#fullStory').hidden=place===sector&&route.industry;
+ $('#counter').textContent=industries[place][0]+'   /   0'+(place+1);
+ $('#sceneText').innerHTML='<h3>'+title+'</h3><p>'+desc+'</p>';enter($('#sceneText'))
 }
 tabs.onclick=e=>{if(e.target.dataset.place)choosePlace(+e.target.dataset.place)};
 all('[data-dir]').forEach(b=>b.onclick=()=>choosePlace(place+Number(b.dataset.dir)));
-let touch;
+let touch,lastSwipe=-Infinity;
 $('.gallery').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
-$('.gallery').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)choosePlace(place-Math.sign(dx));touch=null},{passive:true});
+$('.gallery').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){lastSwipe=performance.now();choosePlace(place-Math.sign(dx))}touch=null},{passive:true});
 choosePlace(sector,false);
 const box=$('#content');
 function modal(eye,title,html){
@@ -580,11 +595,15 @@ function modal(eye,title,html){
 }
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
-function sample(){
- if(place===sector){openGuest()}
- else location.assign(root+route.slugs[place]+'/'+utmSearch()+'#demo');
+function visitExample(i){
+ if(i===sector){if(selected!==0)startCafe(0,true);openGuest();return}
+ const target=new URL(root+route.slugs[i]+'/'+utmSearch(),document.baseURI);
+ target.searchParams.set('c','0');
+ location.assign(target.href);
 }
+function sample(){visitExample(place)}
 $('#sample').onclick=sample;
+shots.onclick=e=>{if(e.detail===0||performance.now()-lastSwipe>400)sample()};
 const count=$('#count'),range=$('#range'),calc=$('#estimate');
 const goals=['Собирать отзывы','Сравнивать филиалы','Вести клиентов агентства'];
 const labels=industries.map(x=>x[0]).concat('Другой бизнес');
@@ -806,59 +825,47 @@ form.onsubmit=async e=>{
 send.disabled=false;
 
 
-// Keep the overview, the short gallery clips and the entrance into the demo independent.
-const overview=$('#overview'), movie=overview.querySelector('video'), state=$('#watchState');
+// The stand is a stable scan target. Playback only begins on a deliberate press.
+const overview=$('#overview'),movie=overview.querySelector('video'),state=$('#watchState');
 const lowData=()=>frugal||Boolean(conn&&(conn.saveData||conn.downlink<3||/2g|3g/.test(conn.effectiveType)));
-function clearFilm(el){el.pause();el.removeAttribute('src');el.load()}
-$('[data-overview]').onclick=()=>{
- stopScene();
- movie.src=root+'media/overview'+(matchMedia('(orientation: portrait)').matches?'-mobile':'')+(lowData()?'-lite':'')+'.mp4?v=55';
- overview.showModal();state.textContent='Загружаем видео…';
- movie.play().catch(()=>{if(overview.open&&!movie.error)state.textContent='Нажмите ▶ для просмотра'});
-};
-movie.onplaying=()=>state.textContent='Видео без звука';
-movie.onwaiting=()=>state.textContent='Загружаем видео…';
-movie.onerror=()=>state.textContent='Видео недоступно. Откройте демо.';
-movie.onended=()=>state.textContent='Теперь попробуйте сами';
+const titles=['Кафе','Салон','Клиника','Автосервис','Отель'];
+const transcripts=[
+ $('#storyTranscript').textContent,
+ 'Клиентка сообщает о задержке. После окрашивания оставляют запас времени. В примере из 50 визитов сначала восемь, затем два начинаются с опозданием больше десяти минут.',
+ 'Пациентка не сразу дозвонилась. В часы пик к звонкам подключается второй администратор. В примере число пропущенных звонков сократилось с 12 до 4 из 100.',
+ 'При выдаче ключей клиент пишет, что не понял итоговую цену. Мастер начинает согласовывать доплату заранее. В учебном примере вместо шести расхождений со сметой осталось одно на 30 заказов.',
+ 'Гость сообщает о задержке заселения. Горничная теперь сразу сообщает о готовности номера. В учебном примере среднее ожидание ключей сократилось с 18 до 7 минут.'
+];
+let watchPlace=0,fromGallery=false;
+function overviewFilm(i,context=false){
+ if(overview.open)return;
+ watchPlace=i;fromGallery=context;
+ const portrait=matchMedia('(orientation: portrait)').matches;
+ const asset=i?'story'+i:'overview';
+ const src=root+'media/'+asset+(portrait?'-mobile':'')+(!i&&lowData()?'-lite':'')+'.mp4?v=56';
+ const title=titles[i]+' · REVMAP за 30 секунд';
+ $('#storyTranscript').textContent=transcripts[i];
+ overview.setAttribute('aria-label',title);
+ $('.screenTop span').textContent=title;
+ movie.setAttribute('aria-label',title);
+ $('#watchDemo').innerHTML='Открыть демо '+link;
+ overview.showModal();state.textContent='Загружаем…';
+ movie.src=src;
+ movie.play().catch(err=>{if(overview.open&&err.name!=='AbortError'&&!movie.error)state.textContent='Нажмите ▶'});
+}
+$('[data-overview]').onclick=()=>overviewFilm(0);
+$('#sceneControl').onclick=()=>overviewFilm(place,true);
+movie.onplaying=()=>state.textContent='Учебный пример';
+movie.onwaiting=()=>state.textContent='Загружаем…';
+movie.onerror=()=>{if(overview.open)state.textContent='Видео недоступно'};
+movie.onended=()=>state.textContent='Попробуйте сами';
 $('#endOverview').onclick=()=>overview.close();
-overview.onclose=()=>clearFilm(movie);
-$('#watchDemo').onclick=()=>{overview.close();openGuest()};
-const scene=$('#sceneMovie'),control=$('#sceneControl'),notice=$('#sceneNotice');
-let autoSeen=false;
-function playback(mode,caption){
- control.dataset.mode=mode;
- control.querySelector('span').textContent=caption;
- control.setAttribute('aria-label',caption+' · '+industries[place][0]);
-}
-function stopScene(){
- if(scene.hasAttribute('src'))clearFilm(scene);
- scene.classList.remove('visible');
- notice.textContent='';
- playback('ready','Смотреть видео');
-}
-function showScene(){
- autoSeen=true;
- const src=root+'media/'+(place?'film'+place:'sadovaya')+(mobile.matches||lowData()?'-lite':'')+'.mp4'+(place?'':'?v=55');
- if(scene.getAttribute('src')!==src)scene.src=src;
- notice.textContent='';
- playback('playing','Пауза');
- scene.play().catch(err=>{if(err.name!=='AbortError'&&scene.getAttribute('src')===src){
- playback('ready','Смотреть видео');if(scene.error)notice.textContent='Видео недоступно'
- }});
-}
-scene.onplaying=()=>{scene.classList.add('visible');playback('playing','Пауза')};
-scene.onpause=()=>{if(!scene.ended&&scene.hasAttribute('src'))playback('paused','Продолжить')};
-scene.onended=()=>playback('ended','Смотреть ещё раз');
-scene.onerror=()=>{scene.classList.remove('visible');notice.textContent='Видео недоступно';playback('ready','Повторить')};
-control.onclick=()=>scene.paused?showScene():scene.pause();
-function switchScene(){stopScene();autoSeen=true;if(!lowData()&&!motion.matches&&!dialog.open)showScene()}
-stopScene();
-new IntersectionObserver(([e])=>{
- if(!e.isIntersecting)scene.pause();
- else if(!autoSeen&&e.intersectionRatio>.32&&!motion.matches&&!lowData()&&!document.querySelector('dialog[open]'))showScene();
-},{threshold:[0,.33]}).observe($('.gallery'));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){movie.pause();scene.pause()}});
-$('#sample').addEventListener('click',()=>scene.pause());
+overview.onclose=()=>{movie.pause();movie.removeAttribute('src');movie.load()};
+$('#watchDemo').onclick=()=>{
+ overview.close();
+ if(fromGallery)sample();else if(watchPlace===sector||!watchPlace)openGuest();else visitExample(watchPlace)
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)movie.pause()});
 
 const query=new URLSearchParams(location.search);
 const analytics=(event,context={})=>document.dispatchEvent(new CustomEvent('revmap:stage',{detail:{event,...context}}));
@@ -868,6 +875,15 @@ document.addEventListener('click',e=>{
  if(ev)analytics(ev,{sector:doc[0]})
 });
 
-if(/^[0-5]$/.test(query.get('c'))){startCafe(+query.get('c'));requestAnimationFrame(()=>go(mobile.matches?'.demoRight':'#demo',true))}
-else if(/^[1-4]$/.test(query.get('s'))){location.replace(root+route.slugs[+query.get('s')]+'/?c=0')}
+if(/^[0-5]$/.test(query.get('c'))){
+ startCafe(+query.get('c'));
+ requestAnimationFrame(()=>{
+  go(mobile.matches?'.demoRight':'#demo',true);
+  const heading=stage.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})
+ });
+}
+else if(/^[1-4]$/.test(query.get('s'))){
+ const deep=new URL(root+route.slugs[+query.get('s')]+'/'+utmSearch(),document.baseURI);
+ deep.searchParams.set('c','0');location.replace(deep.href)
+}
 
