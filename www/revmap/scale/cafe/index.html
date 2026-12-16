@@ -12,7 +12,7 @@
 <script type="application/json" id="context">{"data": ["cafe", "Кафе", "Отзывы гостей кафе по QR-коду", "От одного гостя<br>до всей сети", "Гость сканирует код на столе и оценивает визит. При 1–3 звёздах открывается форма связи с директором, при 4–5 — выбор площадки для отзыва. Вы видите результаты по каждому адресу и сотруднику.", "Кафе «Линия»", "кафе", "Стол 7", "Стол 3", "Ждали завтрак полчаса.", "Кофе принесли холодным.", "В сообщениях трижды упомянули долгое ожидание завтрака.", "Гости хвалят бариста. В одном сообщении пожаловались на остывший кофе.", "В двух сообщениях попросили добавить места у окна.", "Два гостя попросили добавить безлактозное молоко.", "На каком этапе утром скапливаются заказы?", "Сколько времени проходит от приготовления кофе до подачи?", "В какие часы заняты все места у окна?", "Как часто гости спрашивают безлактозное молоко?", "Когда предложить гостю оставить отзыв?", "Положите карточку рядом со счётом. Пока гость ждёт расчёта, он может описать визит. Отдельный код для каждого адреса поможет понять, в каком кафе нужно проверить время подачи.", "Обсудите подачу с утренней сменой", "Сверьте время заказа и выдачи завтраков на двух кухнях.", "завтраки", "Выберите филиал и неделю. Проверьте, какие жалобы повторяются и что обсудить с командой."], "slugs": ["cafe", "salon", "clinic", "service", "hotel"], "industry": true, "index": 0, "root": "../", "film": true, "channel": "cf7", "end": "industry0"}</script>
 <link rel="icon" href="../../assets/favicon.svg"><link rel="preload" href="../../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../media/city-preview.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="../style.css?v=59"><script defer src="../main.js?v=59"></script>
+<link rel="stylesheet" href="../style.css?v=60"><script defer src="../main.js?v=60"></script>
 <script defer src="../city.js?v=55"></script>
 </head>
 <body id="start" data-industry="0">
@@ -143,21 +143,22 @@
 <button class="link casePlan" data-case="5" data-size="1">Подобрать план <i class="arr"></i></button></div></div></details><details data-proof="4"><summary><small>06</small><span>Сеть поминальных залов</span><em></em></summary><div><h3>Кто отвечает на замечания семьи?</h3><p>Сообщение получает администратор. Семья может обсудить с ним детали напрямую, без публичного обсуждения.</p>
 <div class="attribution">По словам команды, сервисом пользуются в шести залах.</div><div class="caseFoot"><a href="https://revmap.ru/#cases:~:text=%D0%A1%D0%B5%D1%82%D1%8C%20%D0%BF%D0%BE%D0%BC%D0%B8%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B7%D0%B0%D0%BB%D0%BE%D0%B2" target="_blank" rel="noopener" class="link">Комментарий клиента <i class="arr"></i></a>
 <button class="link casePlan" data-case="5" data-size="6">Подобрать план <i class="arr"></i></button></div></div></details></div></section>
-<section id="street" aria-label="Примеры отзывов гостей кафе">
+<section id="street" aria-labelledby="streetTitle">
  <div class="streetStage">
   <div class="quarter">
-   <picture><source type="image/webp" media="(max-width:700px)" srcset="../media/quarter-small.webp"><img src="../media/quarter.webp" alt="Вечер у кафе. Над освещённым входом собирается знак REVMAP." decoding="async" loading="lazy" width="1280" height="720"></picture>
-   <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-   <div class="reviews">
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span><b>5 ★</b> Сырники как дома</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span><b>5 ★</b> Завтрак за 10 минут</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span><b>5 ★</b> Успели до поезда!</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span><b>5 ★</b> Зашли по совету друзей</span></div>
+   <img class="door" loading="lazy" decoding="async" src="../media/entrance.webp" width="1088" height="612" alt="Открытые двери углового кафе">
+   <canvas width="368" height="207" aria-hidden="true"></canvas>
+   <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
+   <div class="reviews" aria-hidden="true">
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Сырники как дома»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Завтрак за 10 минут»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Успели до поезда!»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Зашли по совету друзей»</span></div>
    </div>
   </div>
-  <div class="streetNav"><small>Примеры отзывов</small><button id="runStreet" hidden type="button"><i class="play" aria-hidden="true"></i><span>Смотреть 8 с</span></button></div>
+  <div class="streetNav"><small>Примеры отзывов</small><small class="streetHint" aria-hidden="true">Прокрутите вниз <svg width="15" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v17m-6-6 6 6 6-6"/></svg></small></div>
   <div class="streetEnd">
-   <div><h2>Пусть о вас<br>расскажут гости</h2><p>Начните с одного адреса. Посмотрите, сколько гостей поставят оценку и сколько перейдут на карты.</p></div>
+   <div><h2 id="streetTitle">Пусть о вас<br>расскажут гости</h2><p>Начните с одного адреса. Посмотрите, сколько гостей поставят оценку и сколько перейдут на карты.</p></div>
    <div class="streetActions"><a class="btn acid" href="#request" id="streetTrial">Попробовать 14 дней <i class="arr"></i></a><small>Бесплатно · Без привязки карты</small></div>
   </div>
   <div class="streetMeter" aria-hidden="true"></div>
