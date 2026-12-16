@@ -12,7 +12,7 @@
 <script type="application/json" id="context">{"data": ["cafe", "Кафе", "Отзывы гостей кафе по QR-коду", "От одного гостя<br>до всей сети", "Гость сканирует код на столе и оценивает визит. При 1–3 звёздах открывается форма связи с директором, при 4–5 — выбор площадки для отзыва. Вы видите результаты по каждому адресу и сотруднику.", "Кафе «Линия»", "кафе", "Стол 7", "Стол 3", "Ждали завтрак полчаса.", "Кофе принесли холодным.", "В сообщениях трижды упомянули долгое ожидание завтрака.", "Гости хвалят бариста. В одном сообщении пожаловались на остывший кофе.", "В двух сообщениях попросили добавить места у окна.", "Два гостя попросили добавить безлактозное молоко.", "На каком этапе утром скапливаются заказы?", "Сколько времени проходит от приготовления кофе до подачи?", "В какие часы заняты все места у окна?", "Как часто гости спрашивают безлактозное молоко?", "Когда предложить гостю оставить отзыв?", "Положите карточку рядом со счётом. Пока гость ждёт расчёта, он может описать визит. Отдельный код для каждого адреса поможет понять, в каком кафе нужно проверить время подачи.", "Обсудите подачу с утренней сменой", "Сверьте время заказа и выдачи завтраков на двух кухнях.", "завтраки", "Выберите филиал и неделю. Проверьте, какие жалобы повторяются и что обсудить с командой."], "slugs": ["cafe", "salon", "clinic", "service", "hotel"], "industry": true, "index": 0, "root": "../", "film": true, "channel": "cf7", "end": "industry0"}</script>
 <link rel="icon" href="../../assets/favicon.svg"><link rel="preload" href="../../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../media/city-preview.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="../style.css?v=60"><script defer src="../main.js?v=61"></script>
+<link rel="stylesheet" href="../style.css?v=62"><script defer src="../main.js?v=62"></script>
 <script defer src="../city.js?v=55"></script>
 </head>
 <body id="start" data-industry="0">
@@ -146,19 +146,26 @@
 <section id="street" aria-labelledby="streetTitle">
  <div class="streetStage">
   <div class="quarter">
-   <img class="door" loading="lazy" decoding="async" src="../media/entrance.webp" width="1088" height="612" alt="Открытые двери углового кафе">
-   <canvas width="368" height="207" aria-hidden="true"></canvas>
+   <img class="door" loading="lazy" decoding="async" src="../media/corner.webp" width="1280" height="720" alt="Гости встречаются у входа в кафе">
+   <canvas width="384" height="216" aria-hidden="true"></canvas>
    <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
    <div class="reviews" aria-hidden="true">
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Сырники как дома»</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Завтрак за 10 минут»</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Успели до поезда!»</span></div>
-    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Зашли по совету друзей»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«За сырниками теперь сюда»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Запомнили мой кофе»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Нашли столик у окна»</span></div>
+    <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«Уже привела сюда маму»</span></div>
    </div>
   </div>
-  <div class="streetNav"><small>Примеры отзывов</small><small class="streetHint" aria-hidden="true">Прокрутите вниз <svg width="15" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v17m-6-6 6 6 6-6"/></svg></small></div>
+  <div class="streetNav"><small class="streetExamples">Примеры отзывов</small><small class="scrollCue">Листайте вниз ↓</small>
+   <a class="streetHint" href="#streetTitle">Пропустить <svg width="14" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v17m-6-6 6 6"/></svg></a>
+  </div>
+  <div class="lines" aria-hidden="true">
+   <p>«Как вам здесь?»</p>
+   <p>У двери ответ услышит один человек.</p>
+   <p>На картах его увидят и те, <br>кто ещё выбирает, куда зайти.</p>
+  </div>
   <div class="streetEnd">
-   <div><h2 id="streetTitle">Пусть о вас<br>расскажут гости</h2><p>Начните с одного адреса. Посмотрите, сколько гостей поставят оценку и сколько перейдут на карты.</p></div>
+   <div><h2 id="streetTitle" tabindex="-1">Пусть о вас расскажут гости</h2><p>Поставьте QR-код на стол или у кассы. Гость сможет оставить отзыв, пока впечатление ещё свежо.</p></div>
    <div class="streetActions"><a class="btn acid" href="#request" id="streetTrial">Попробовать 14 дней <i class="arr"></i></a><small>Бесплатно · Без привязки карты</small></div>
   </div>
   <div class="streetMeter" aria-hidden="true"></div>

@@ -1032,67 +1032,124 @@ function streetSequence(scene){
  const stage=scene.querySelector('.streetStage'),video=scene.querySelector('video');
  const canvas=scene.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
  const voices=[...scene.querySelectorAll('.voice')],grid=new Image();
+ const lines=[...scene.querySelectorAll('.lines p')], examples=scene.querySelector('.streetExamples');
  const hint=scene.querySelector('.streetHint'),poster=scene.querySelector('.door');
- const narrow=matchMedia('(max-width:700px) and (orientation:portrait)');
+ const end=scene.querySelector('.streetEnd'),title=$('#streetTitle');
+ const narrow=matchMedia('(max-aspect-ratio:1/1)');
  const clamp=x=>Math.max(0,Math.min(1,x));
  function smooth(n){const t=clamp(n);return t*t*(3-2*t)}
+ // A single tiny lighting layer fills the space above and below the phone
+ // crop. The same contact sheet drives it, with no second video decoder.
+ const light=document.createElement('canvas');
+ light.width=14;light.height=12;light.className='ambient';light.setAttribute('aria-hidden','true');
+ poster.before(light);
+ const wash=light.getContext('2d');
+ let tint=-1;
+ const cue=scene.querySelector('.scrollCue');
  const limited=Boolean(conn&&(conn.saveData||/2g/.test(conn.effectiveType)));
- const base=root+'media/entrance';
+ const base=root+'media/corner';
  let entered=false,active=false,started=false,preview=false,unavailable=false;
- let task=0,target=0,shown=-1,lastHD=-1,timeout=0;
+ let task=0,target=0,shown=-1,lastHD=-1,timeout=0,lastTime=0;
  $('#streetTrial').onclick=keepSelection;
+ hint.onclick=e=>{
+  e.preventDefault();
+  scrollTo({top:scrollY+scene.getBoundingClientRect().top+scene.offsetHeight-stage.offsetHeight-2,behavior:'instant'});
+  target=1;captions(1);title.focus({preventScroll:true});change()
+ };
+ function reveal(el,alpha,dy){
+  el.style.opacity=alpha.toFixed(3);
+  el.style.transform='translate3d(0,'+dy.toFixed(2)+'px,0)'
+ }
  function captions(t){
-  scene.style.setProperty('--shot',t.toFixed(4));
-  hint.style.opacity=1-smooth(t/.12);
+  stage.style.setProperty('--shot',t.toFixed(4));
+  const finish=smooth((t-.846)/.079);
+  stage.style.setProperty('--final',finish.toFixed(3));
+  const ready=finish>.54||motion.matches;
+  end.inert=!ready;hint.inert=ready;
+  hint.style.visibility=ready?'hidden':'visible';
+  const cues=[[0,.221],[.266,.46],[.505,.80]];
+  lines.forEach((el,i)=>{
+   const [begin,until]=cues[i];
+   const enter=i?smooth((t-begin)/.047):1,leave=smooth((t-until)/.045);
+   reveal(el,enter*(1-leave),18*(1-enter-leave))
+  });
+  let visible=0;
   voices.forEach((el,i)=>{
-   const at=[.035,.206,.41,.626][i];
-   const enter=smooth((t-at)/.102),leave=smooth((t-at-(narrow.matches ? .216 : .286))/.105);
-   const alpha=enter*(1-leave);
-   el.style.opacity=alpha;
-   el.style.transform='translate3d(-50%,calc(-50% + '+((1-enter)*29-20*leave).toFixed(2)+'px),0)';
-  })
+   const at=[.365,.487,.608,.73][i];
+   const enter=smooth((t-at)/.038),leave=smooth((t-at-(narrow.matches ? .09 : .118))/.037);
+   const alpha=enter*(1-leave);visible=Math.max(visible,alpha);
+   reveal(el,alpha,(1-enter)*18-12*leave)
+  });
+  examples.style.opacity=visible;
+  cue.style.opacity=1-smooth(t/.1);
+  const n=Math.round(31*t);
+  if(narrow.matches&&preview&&wash&&tint!==n){
+   const w=grid.naturalWidth/8,h=grid.naturalHeight/4;
+   wash.drawImage(grid,n%8*w,Math.floor(n/8)*h,w,h,0,0,14,12);
+   tint=n
+  }
+  stage.style.setProperty('--room',smooth((t-.295)/.18)*(1-smooth((t-.54)/.27)));
+  stage.style.setProperty('--streetPan',smooth((t-.48)/.21)*(1-smooth((t-.715)/.21)));
  }
  function showTrack(){
   if(!preview||motion.matches)return;
-  const index=Math.round(15*target);
+  const index=Math.round(31*target);
   if(index!==shown){
-   const w=grid.naturalWidth/4,h=grid.naturalHeight/4;
-   ctx.drawImage(grid,index%4*w,Math.floor(index/4)*h,w,h,0,0,canvas.width,canvas.height);
+   const w=grid.naturalWidth/8,h=grid.naturalHeight/4;
+   ctx.drawImage(grid,index%8*w,Math.floor(index/8)*h,w,h,0,0,canvas.width,canvas.height);
    shown=index
   }
   scene.classList.toggle('draftFrame',index!==0);
   scene.classList.remove('hd')
+ }
+ // Quantize to actual frame numbers. The decoded time may be rounded by
+ // the browser; never submit a second seek for the same frame.
+ let requested=-1;
+ function present(){
+  if(!active||unavailable||motion.matches||video.readyState<2||video.seeking)return;
+  clearTimeout(timeout);timeout=0;
+  lastHD=requested;
+  scene.classList.add('hd');scene.classList.remove('draftFrame');
  }
  function render(){
   if(motion.matches||!active)return;
   if(unavailable||video.readyState<1||!Number.isFinite(video.duration)){
    showTrack();return
   }
-  const at=target*Math.max(0,video.duration-1/30);
-  if(!video.seeking&&Math.abs(video.currentTime-at)>.014){
-   try{video.currentTime=at}catch{showTrack();return}
+  const last=Math.round(video.duration*60)-1;
+  const frame=Math.round(target*last);
+  if(!video.seeking&&requested!==frame){
+   requested=frame;
+   try{video.currentTime=(frame+.25)/60}catch{unavailable=true;showTrack();return}
   }
-  if(!video.seeking&&video.readyState>=2&&Math.abs(video.currentTime-at)<=.014){
-   clearTimeout(timeout);timeout=0;
-   lastHD=target;scene.classList.add('hd');scene.classList.remove('draftFrame');
-  }else if(lastHD<0||Math.abs(lastHD-target)>.15||!scene.classList.contains('hd'))showTrack();
-  else if(!timeout)timeout=setTimeout(()=>{timeout=0;if(video.seeking||video.readyState<2)showTrack()},150)
+  if(!video.seeking&&video.readyState>=2)present();
+  else if(lastHD<0)showTrack();
+  else if(!timeout)timeout=setTimeout(()=>{timeout=0;if(video.seeking||video.readyState<2){lastHD=-1;showTrack()}},240)
  }
- function sync(){
+ function sync(now){
   task=0;
   if(!active||motion.matches)return;
-  const box=scene.getBoundingClientRect(),top=parseFloat(getComputedStyle(stage).top)||0;
-  const t=clamp((top-box.top)/Math.max(1,box.height-stage.offsetHeight));
-  target=clamp(t/.966);
-  captions(target);render()
+  const box=scene.getBoundingClientRect(),height=stage.offsetHeight;
+  const raw=clamp(-box.top/Math.max(1,box.height-height));
+  const open=smooth(1-box.top/(height*.64));
+  stage.style.setProperty('--inset',((1-open)*7).toFixed(2)+'%');
+  const immersive=box.top<topbar.offsetHeight*.66&&box.bottom>height-6;
+  topbar.classList.toggle('cinema',immersive);
+  const goal=clamp(raw/.952),delta=goal-target;
+  const dt=Math.max(1,Math.min(55,now-lastTime));
+  target=!lastTime||Math.abs(delta)>.22||Math.abs(delta)<.0009 ? goal : target+delta*(1-Math.exp(-dt/52));
+  lastTime=now;
+  captions(target);render();
+  if(target!==goal)change()
  }
  function change(){if(active&&!task&&!motion.matches)task=requestAnimationFrame(sync)}
+
  async function startVideo(){
   if(started||motion.matches||limited||!video.canPlayType('video/mp4'))return;
   started=true;
   // Keep the short, seek-heavy film in one local buffer. Scrubbing the network URL
   // directly would repeatedly abort Range requests on a cold connection.
-  const url=base+(narrow.matches?'-m':'')+'.mp4';
+  const url=base+(narrow.matches||frugal?'-m':'')+'.mp4';
   try{
    const response=await fetch(url,{credentials:'same-origin'});
    if(!response.ok)throw Error('Film unavailable');
@@ -1117,12 +1174,13 @@ function streetSequence(scene){
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
   if(motion.matches){
-   clearTimeout(timeout);timeout=0;scene.classList.remove('draftFrame','hd');captions(0)
-  }else if(active){preload();change()}
+   stage.style.setProperty('--inset','0%');
+   clearTimeout(timeout);timeout=0;scene.classList.remove('draftFrame','hd');topbar.classList.remove('cinema');captions(1)
+  }else if(active){preload();change()}else{lastTime=0;topbar.classList.remove('cinema')}
  }
  video.addEventListener('loadedmetadata',change);
  video.addEventListener('loadeddata',change);
- video.addEventListener('seeked',change);
+ video.addEventListener('seeked',()=>{present();change()});
  video.addEventListener('canplay',change);
  video.addEventListener('error',()=>{unavailable=true;change()});
  new IntersectionObserver(([e])=>{
@@ -1130,7 +1188,7 @@ function streetSequence(scene){
  },{rootMargin:limited?'550px 0px':'1800px 0px'}).observe(scene);
  new IntersectionObserver(([e])=>{
   active=e.isIntersecting;
-  if(active){preload();change()}
+  if(active){preload();change()}else{lastTime=0;topbar.classList.remove('cinema')}
  }).observe(scene);
  addEventListener('scroll',change,{passive:true});
  addEventListener('resize',change);
