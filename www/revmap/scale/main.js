@@ -369,7 +369,7 @@ $('[data-reset]').onclick=()=>{records.forEach(a=>a.length=0);drafts.fill(null);
 $('#tryOther').onclick=()=>{drafts[selected]=null;startCafe(selected,true);go('#demo')};
 // Store the original MP4 bytes, not a low-resolution preview. The previous
 // 900p edition used keyframe ranges; keep those keys for returning visitors.
-const filmSizes={"corner65.mp4":6797552,"corner66.mp4":9852230,"film1-lite.mp4":299135,"film1.mp4":2977853,"film2-lite.mp4":124506,"film2.mp4":1413192,"film3-lite.mp4":190884,"film3.mp4":2202994,"film4-lite.mp4":391741,"film4.mp4":3704526,"mira-lite.mp4":3827258,"mira.mp4":11374676,"overview-lite.mp4":2755185,"overview-mobile-lite.mp4":2394207,"overview-mobile.mp4":6945738,"overview.mp4":7667505,"sadovaya-lite.mp4":3827458,"sadovaya.mp4":11373648,"story1-mobile.mp4":1891100,"story1.mp4":1715823,"story2-mobile.mp4":1524123,"story2.mp4":1328114,"story3-mobile.mp4":1734464,"story3.mp4":1472708,"story4-mobile.mp4":2090366,"story4.mp4":1911324};
+const filmSizes={"street67.mp4":6658486,"corner65.mp4":6797552,"corner66.mp4":9852230,"film1-lite.mp4":299135,"film1.mp4":2977853,"film2-lite.mp4":124506,"film2.mp4":1413192,"film3-lite.mp4":190884,"film3.mp4":2202994,"film4-lite.mp4":391741,"film4.mp4":3704526,"mira-lite.mp4":3827258,"mira.mp4":11374676,"overview-lite.mp4":2755185,"overview-mobile-lite.mp4":2394207,"overview-mobile.mp4":6945738,"overview.mp4":7667505,"sadovaya-lite.mp4":3827458,"sadovaya.mp4":11373648,"story1-mobile.mp4":1891100,"story1.mp4":1715823,"story2-mobile.mp4":1524123,"story2.mp4":1328114,"story3-mobile.mp4":1734464,"story3.mp4":1472708,"story4-mobile.mp4":2090366,"story4.mp4":1911324};
 const oldEdges=[0,123226,383461,749558,1072814,1422204,1806948,2226546,2714783,3181271,3663097,4146098,4641813,5110355,5561508,6002479,6424787,6797552];
 let filmStore,foreground;
 async function requestFilm(src,signal,progress,priority){
@@ -437,8 +437,12 @@ async function bufferedFile(src,signal,progress,priority='auto'){
  async function get(i){
   // Let a film opened by the visitor finish before queuing more background ranges.
   while(priority!=='high'&&foreground&&!signal.aborted)await foreground;
-  check();
-  const a=edges[i],b=edges[i+1],ctl=new AbortController();
+  check();if(parts[i])return;
+  // Combine adjacent cold ranges. Keep persisting each completed part so a
+  // reload or a foreground film need not restart the entire transfer.
+  let end=i+1;
+  if(priority!=='high')while(end<parts.length&&!parts[end])end++;
+  const a=edges[i],b=edges[end],ctl=new AbortController();
   const stop=()=>ctl.abort();
   signal.addEventListener('abort',stop,{once:true});
   let timer;
@@ -448,25 +452,38 @@ async function bufferedFile(src,signal,progress,priority='auto'){
    const r=await fetch(file,{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ctl.signal,priority,cache:'no-store'});
    const whole=r.status===200;
    if(!whole&&(r.status!==206||r.headers.get('content-range')!=='bytes '+a+'-'+(b-1)+'/'+size))throw Error('Video range');
-   let bytes;
+   const begin=whole?0:a, stopAt=whole?size:b;
+   let pos=begin,j=whole?0:i,block;
+   function append(chunk){
+    if(pos+chunk.length>stopAt)throw Error('Oversized video');
+    let k=0;
+    while(k<chunk.length){
+     const n=Math.min(edges[j+1]-pos,chunk.length-k);
+     if(!parts[j]){
+      if(!block)block=new Uint8Array(edges[j+1]-edges[j]);
+      block.set(chunk.subarray(k,k+n),pos-edges[j]);
+      offsets[j]=pos-edges[j]+n
+     }
+     pos+=n;k+=n;
+     if(pos===edges[j+1]){
+      if(block)accept(j,block.buffer,true);
+      block=null;j++
+     }
+    }
+    report()
+   }
    if(r.body?.getReader){
-    const reader=r.body.getReader(),data=new Uint8Array(whole?size:b-a);
-    let at=0;
+    const reader=r.body.getReader();
     for(;;){
      const {value,done}=await reader.read();
      if(done)break;
-     refresh();data.set(value,at);at+=value.length;
-     if(whole)offsets.forEach((v,j)=>{if(!parts[j])offsets[j]=Math.max(0,Math.min(at,edges[j+1])-edges[j])});
-     else offsets[i]=at;
-     report()
+     check();refresh();append(value);
+     if(!whole&&priority!=='high'&&foreground&&j>i&&pos<stopAt){
+      await reader.cancel().catch(()=>{});return
+     }
     }
-    if(at!==data.length)throw Error('Short video');
-    bytes=data.buffer
-   }else bytes=await r.arrayBuffer();
-   check();
-   if(bytes.byteLength!==(whole?size:b-a))throw Error('Unexpected size');
-   if(whole)parts.forEach((p,j)=>{if(!p)accept(j,bytes.slice(edges[j],edges[j+1]),true)});
-   else accept(i,bytes,true);
+   }else append(new Uint8Array(await r.arrayBuffer()));
+   if(pos!==stopAt)throw Error('Short video');
    report()
   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
  }
@@ -478,7 +495,10 @@ async function bufferedFile(src,signal,progress,priority='auto'){
   }
  }
  // Probe once so servers ignoring Range send only one full response.
- if(missing.length)await next(missing.shift());
+ if(priority!=='high'){
+  for(const i of missing)await next(i);
+  missing.length=0
+ }else if(missing.length)await next(missing.shift());
  async function worker(){while(missing.length)await next(missing.shift())}
  await Promise.all([worker(),worker(),worker()]);
  check();
@@ -587,6 +607,7 @@ function heroSelect(i){
 }
 
 const city=$('.fullCity');
+if(location.hash==='#street')city.loading='lazy';
 city.src=(sector?root+'media/industry'+sector+'.webp':frugal?root+'media/city-light.webp':root+'../assets/city.webp');
 
 if(city.decode)city.decode().then(()=>city.classList.add('ready')).catch(()=>{});else city.onload=()=>city.classList.add('ready');
@@ -643,56 +664,190 @@ function updateAtlas(d){
  const size=cafes.reduce((sum,_,i)=>sum+stats(i).n,0);
  $('#netTotal').textContent=size;
  $('#netPeriod').textContent=week.selectedOptions[0].text;
+ $('.followStory').firstChild.textContent=branch===0?'Как поступил управляющий на Садовой ':'Как решили задачу на Садовой ';
  atlas.dataset.focus=String(branch);
  all('[data-point]').forEach((btn,i)=>{
   btn.setAttribute('aria-pressed',branch===i);
   btn.querySelector('b').textContent=stats(i).avg+' ★';
  });
 }
-let cityPull;
-function illuminate(){
- const first=!atlas.classList.contains('lit');
-
- atlas.classList.add('lit');
- const pins=all('[data-point]'),road=$('.road');
- const [x,y]=coords[branch];
- road.replaceChildren();
- const animated=!motion.matches&&typeof road.animate==='function';
- const plane=$('.cityPlane');
- cityPull?.cancel();
- if(first && animated && !frugal){
-  // Pull back from the selected location. Other branches enter in distance order.
-  plane.style.transformOrigin=(x/12)+'% '+(y/7.2)+'%';
-  cityPull=plane.animate([{transform:'scale(1.32)',opacity:.36},{transform:'scale(1)',opacity:1}],{duration:1650,easing:'cubic-bezier(.2,.65,.19,1)'});
- }
- const draw=(d,ink,width)=>{
-  const p=document.createElementNS(road.namespaceURI,'path');
-  p.setAttribute('d',d);p.setAttribute('stroke',ink);p.setAttribute('stroke-width',width);p.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');road.append(p);
-  return p;
- };
- pins.forEach((pin,j)=>{
-  const [u,v]=coords[j],delay=j===branch?0:130+Math.round(Math.hypot(u-x,v-y)*.82);
-  if(animated){
-   const mark=pin.querySelector('svg');mark.getAnimations().forEach(a=>a.cancel());
-   pin.getAnimations().forEach(a=>a.cancel());
-   if(first&&j!==branch)pin.animate([{opacity:0,transform:'translate(-50%,-85%)'},{opacity:1,transform:'translate(-50%,-100%)'}],{duration:680,delay,fill:'backwards',easing:'ease-out'});
-   mark.animate([{opacity:.2,transform:'translateY(12px) scale(.6)'},{opacity:1,transform:'none'}],{duration:800,delay,easing:'cubic-bezier(.15,.74,.24,1)',fill:'backwards'});
-  }
-  if(j===branch)return;
-  const arc='M'+x+' '+y+' Q'+(x+u)/2+' '+(Math.min(y,v)-Math.min(113,Math.abs(u-x)*.23))+' '+u+' '+v;
-  const path=draw(arc,'#e9f68799',2);
-  if(!animated)return;
-  const len=path.getTotalLength();
-  path.style.strokeDasharray=len+' '+len;
-  path.animate([{strokeDashoffset:String(len)},{strokeDashoffset:'0'}],{duration:1520,delay,fill:'backwards'});
-  const trail=draw(arc,'#fbffcd',5);
-  trail.setAttribute('stroke-dasharray','10 '+len);trail.style.opacity=0;
-  trail.animate([{strokeDashoffset:'0',opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.9},{strokeDashoffset:String(-len),opacity:0}],{duration:1520,delay,iterations:2});
+// An illustrative street plan for six demo locations. Coordinates belong to
+// this drawing only. Ink, labels and hit areas share the same local origin.
+const cityInk=$('.cityInk'), plane=$('.cityPlane'), pins=all('[data-point]');
+let cityPull,locations=[],lastPlan='',mapVisible=false;
+const lanes=$('#district .road');
+function cityPlan(){
+ const w=district.clientWidth,h=district.clientHeight;
+ const key=w+'x'+h;
+ if(!w||!h||lastPlan===key)return;
+ lastPlan=key;
+ const small=w<=700, pad=small?65:136;
+ const sites=small?[[.147,.505],[.59,.639],[.09,.24],[.55,.29],[.113,.872],[.54,.9]]:
+  [[.303,.56],[.6,.642],[.14,.27],[.68,.22],[.168,.854],[.778,.83]];
+ const span=Math.min(w,1890);
+ locations=sites.map(([x,y],i)=>{
+  const left=(w-span)/2+x*span,top=y*h;
+  pins[i].style.left=left+'px';pins[i].style.top=top+'px';
+  return [left,top]
  });
- if(animated)$('#focusCopy').animate([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:630,easing:'ease-out'});
+ const dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(4400000/(w*(h+2*pad))));
+ cityInk.width=Math.round(w*dpr);cityInk.height=Math.round((h+pad*2)*dpr);
+ cityInk.style.top=-pad+'px';cityInk.style.height=h+2*pad+'px';
+ const c=cityInk.getContext('2d',{alpha:false});
+ if(!c)return;
+ c.setTransform(dpr,0,0,dpr,0,pad*dpr);
+ c.fillStyle='#101410';c.fillRect(0,-pad,w,h+2*pad);
+ let seed=846;
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const stroke=(path,ink,width,dash=[])=>{
+  c.lineWidth=width;c.strokeStyle=ink;c.setLineDash(dash);c.stroke(path);c.setLineDash([])
+ };
+ const line=(x,y,u,v)=>{const a=new Path2D();a.moveTo(x,y);a.lineTo(u,v);return a};
+ const u=small?.75:Math.min(1.35,Math.max(.84,w/1380));
+ // Different street orientations on either side of the old city.
+ function ward(x0,x1,angle,north){
+  const cut=new Path2D(),k=north?-.105:.115;
+  cut.moveTo(x0*w-k*(h/2+pad),-pad);cut.lineTo(x1*w-k*(h/2+pad),-pad);
+  cut.lineTo(x1*w+k*(h/2+pad),h+pad);cut.lineTo(x0*w+k*(h/2+pad),h+pad);cut.closePath();
+  c.save();c.clip(cut);
+  const mid=(x0+x1)*w/2;
+  c.translate(mid,h/2);c.rotate(angle);
+  const rw=((x1-x0)*w/2+Math.abs(Math.sin(angle))*(h/2+pad)+120);
+  const rh=(h/2+pad+Math.abs(Math.sin(angle))*(x1-x0)*w/2+48);
+  const col=[],row=[];
+  for(let x=-rw;x<=rw+54;x+=u*(22+rnd()*27))col.push(x);
+  for(let y=-rh;y<=rh+50;y+=u*(16+rnd()*15))row.push(y);
+  for(let i=0;i<col.length-1;i++){
+   for(let j=0;j<row.length-1;j++){
+    const x=col[i]+2*u,y=row[j]+2*u,dx=col[i+1]-x-2*u,dy=row[j+1]-y-2*u;
+    const park=rnd()<.062;
+    c.fillStyle=park?'#253427':'#1c221f';c.fillRect(x,y,dx,dy);
+    if(park){
+     c.fillStyle='#3e513942';
+     for(let q=0;q<14;q++)c.fillRect(x+rnd()*(dx-3),y+rnd()*(dy-3),3,3);
+     continue
+    }
+    const tone=['#313631','#282e29','#333834','#252b28','#353932'];
+    for(let e=0;e<2;e++){
+     let a=0;
+     while(a<dx-3){
+      const size=Math.min(dx-a,(4+rnd()*12)*u),deep=(.17+rnd()*.29)*dy;
+      c.fillStyle=tone[Math.floor(rnd()*tone.length)];
+      c.fillRect(x+a,y+(e?dy-deep:0),size,deep);
+      if(rnd()<.21){
+       const l=1+rnd()*2;
+       c.fillStyle=l>2.66?'#e4d28bab':'#aca68361';
+       c.fillRect(x+a,y+(e?dy:0),l,.96)
+      }
+      a+=size+1.6*u
+     }
+    }
+   }
+  }
+  for(const [grid,vert] of [[col,true],[row,false]])grid.forEach((v,i)=>{
+   const p=vert?line(v,-rh,v,rh):line(-rw,v,rw,v);
+   stroke(p,i%4?'#454b405e':'#999c7866',i%4?.68:1.26);
+   if(i%4===0)stroke(p,'#e3ce8e7d',1,[1.6,6+rnd()*11,3,27])
+  });
+  c.restore()
+ }
+ ward(-.3,.16,.31,true);ward(.16,.405,-.36,true);ward(.405,.65,.14,true);
+ ward(.65,.855,-.61,true);ward(.855,1.3,-.24,true);
+ // The old ring, radial avenues and the outer orbital.
+ const cx=w*.456,cy=h*.49;
+ lanes.replaceChildren();lanes.setAttribute('viewBox','0 0 '+w+' '+h);
+ function track(d){
+  const path=document.createElementNS(lanes.namespaceURI,'path');
+  path.setAttribute('d',d);lanes.append(path)
+ }
+ function avenue(p,scale=1){
+  stroke(p,'#101512',6*u*scale);
+  stroke(p,'#797963',3.3*u*scale);
+  stroke(p,'#252923',1.65*u*scale);
+  stroke(p,'#ffecaaac',1.15*u,[1.7,8,2,18,4,36])
+ }
+ for(const r of [.22,.395,.72]){
+  const p=new Path2D();
+  p.ellipse(cx,cy,Math.min(w*.93,h*2)*r,Math.min(w,h*1.65)*r*.77,-.195,0,Math.PI*2);
+  avenue(p,r===.395?1.12:.9);
+  if(r!==.72){
+   const a=Math.min(w*.93,h*2)*r,b=Math.min(w,h*1.65)*r*.77;
+   track('M'+(-a)+' 0a'+a+' '+b+' 0 1 1 '+(a*2)+' 0a'+a+' '+b+' 0 1 1 '+(-2*a)+' 0');
+   lanes.lastChild.setAttribute('transform','translate('+cx+' '+cy+') rotate('+(-.195*180/Math.PI)+')')
+  }
+ }
+ for(let i=0;i<13;i++){
+  const t=(i+.28)*Math.PI*2/13;
+  const X=Math.cos(t),Y=Math.sin(t),s=Math.max(w,h)*1.3;
+  const p=new Path2D();
+  p.moveTo(cx+X*26,cy+Y*26);
+  p.bezierCurveTo(cx+X*s*.18,cy+Y*s*.13,cx+X*s*.42+Y*75,cy+Y*s*.32+X*50,cx+X*s,cy+Y*s*.87);
+  avenue(p,.78)
+ }
+ // A dark river, lit quays and separate bridge decks.
+ const river=new Path2D(),depth=small?26:Math.min(56,h*.115);
+ function bank(t){return h*(.51+.16*Math.cos(t*7.8-.5)+.095*Math.sin(t*14.1+.36))}
+ for(let i=-20;i<=320;i++){let t=i/300;river.lineTo(w*t,bank(t))}
+ stroke(river,'#111713',depth+16);
+ stroke(river,'#84866b',depth+9);stroke(river,'#252b24',depth+7);
+ stroke(river,'#b3a574',depth+2);
+ stroke(river,'#0a1112',depth);
+ stroke(river,'#0f1b1b',depth*.66);
+ for(const t of [.079,.247,.405,.525,.684,.857,.972]){
+  const a=t*w,b=bank(t),angle=Math.atan2(bank(t+.001)-bank(t-.001),.002*w);
+  c.save();c.translate(a,b);c.rotate(angle);
+  const len=depth*.5+9;
+  avenue(line(0,-len,0,len),1.2);
+  const x=Math.sin(angle)*len,y=Math.cos(angle)*len;
+  track('M'+(a-x)+' '+(b+y)+' L'+(a+x)+' '+(b-y));
+  for(const side of [-1,1])for(const end of [-1,1]){
+   c.fillStyle='#e6d896';c.fillRect(side*2-1,end*(len-5)-1,2,2)
+  }
+  c.restore()
+ }
 }
-const coords=[[392,330],[808,330],[227,157],[963,157],[263,531],[950,531]];
-new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {rootMargin:'0px 0px -20% 0px',threshold:0}).observe(atlas);
+for(const pin of pins){
+ const ring=document.createElement('i');ring.className='echo';ring.setAttribute('aria-hidden','true');pin.append(ring)
+}
+const planObserver=new IntersectionObserver(([entry])=>{
+ mapVisible=entry.isIntersecting;
+ if(mapVisible)cityPlan()
+},{rootMargin:'650px 0px'});
+planObserver.observe(district);
+const resizePlan=()=>{if(mapVisible)cityPlan()};
+if(window.ResizeObserver)new ResizeObserver(resizePlan).observe(district);
+else addEventListener('resize',resizePlan);
+function illuminate(){
+ cityPlan();
+ const first=!atlas.classList.contains('lit');
+ atlas.classList.add('lit');
+ if(motion.matches||!plane.animate||!locations.length)return;
+ const [x,y]=locations[branch];
+ cityPull?.cancel();
+ if(first){
+  plane.style.transformOrigin=x+'px '+y+'px';
+  cityPull=plane.animate([{transform:'scale(1.17)'},{transform:'scale(1)'}],{duration:1540,easing:'cubic-bezier(.15,.65,.19,1)'});
+ }
+ if(first&&!frugal)Array.from(lanes.children).forEach((path,i)=>{
+  const length=path.getTotalLength(),unit=i<2?length/8:length;
+  path.style.strokeDasharray=(i<2?6:3)+' '+(unit-(i<2?6:3));
+  path.animate([{strokeDashoffset:0,opacity:0},{opacity:.91,offset:.24},{opacity:.76,offset:.72},{strokeDashoffset:(i%2?-1:1)*unit,opacity:0}],
+    {duration:i<2?2900:1600,delay:260+i*155,iterations:2,easing:'linear'})
+ });
+ pins.forEach((pin,j)=>{
+  const [u,v]=locations[j],delay=first&&j!==branch?160+Math.round(Math.hypot(u-x,v-y)/district.clientWidth*760):0;
+  pin.getAnimations().forEach(a=>a.cancel());
+  if(first||j===branch){
+   pin.animate([{opacity:first?0:.65,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:580,delay,fill:'backwards',easing:'ease-out'});
+   const ring=pin.querySelector('.echo');
+   ring.getAnimations().forEach(a=>a.cancel());
+   ring.animate([{opacity:.86,transform:'scale(.34)'},{opacity:0,transform:'scale(1.72)'}],{duration:1550,delay:delay+100,easing:'ease-out'})
+  }
+ });
+ $('#focusCopy').animate([{opacity:.38,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:400,easing:'ease-out'})
+}
+new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {rootMargin:'0px 0px -15% 0px'}).observe(district);
+
 all('[data-point]').forEach(btn=>btn.onclick=()=>{branch=+btn.dataset.point;report()});
 $('#swapPoint').onclick=()=>{branch=(branch+1)%cafes.length;report()};
 $('#replayNet').onclick=()=>{atlas.classList.remove('lit');void atlas.offsetWidth;illuminate()};
@@ -839,7 +994,7 @@ function choosePlace(i,user=true){
  if(user)placeTouched=true;
  place=(i+industries.length)%industries.length;
  const [,title,desc]=industries[place];
- const art=root+'media/'+(place?'industry'+place:'table0'+(frugal?'-light':''))+'.webp?v=55';
+ const art=root+'media/'+(place?'industry'+place:'table0'+(frugal?'-light':''))+'.webp'+(place?'':'?v=58');
  shots.setAttribute('aria-label','Открыть демо · '+industries[place][0]);
  shots.style.setProperty('--focus',industries[place][4]+'%');
  const poster=new Image();poster.decoding='async';
@@ -1268,8 +1423,10 @@ function streetSequence(scene){
   failed=false;
   const pixels=Math.max(innerWidth,innerHeight*16/9);
   // A portrait phone crops the sides. Don't use the former 540p proxy.
-  const large=(narrow.matches?innerWidth*1.98:pixels)*Math.min(devicePixelRatio||1,3)>1600;
-  const file=large?'corner66.mp4':'corner65.mp4';
+  const large=pixels*Math.min(devicePixelRatio||1,3)>1600;
+  const portrait=narrow.matches;
+  const file=portrait?'street67.mp4':large?'corner66.mp4':'corner65.mp4';
+  video.classList.toggle('portraitCut',portrait);
   player.load(root+'media/'+file,()=>{
    loaded=true;requested=-1;change()
   },()=>{
@@ -1278,6 +1435,13 @@ function streetSequence(scene){
   },active?'auto':'low');
   updateAction()
  }
+ // Reload the full field of view only if a cropped film turns landscape.
+ narrow.addEventListener?.('change',()=>{
+  if(!narrow.matches&&video.classList.contains('portraitCut')){
+   stopReplay();player.clear();loaded=readyToShow=false;
+   scene.classList.remove('hd');loadFilm()
+  }
+ });
  function preload(){
   if(started||motion.matches)return;
   started=true;poster.loading='eager';
@@ -1287,7 +1451,7 @@ function streetSequence(scene){
    still.onload=change;cuts.push(still);video.before(still);
    still.src=root+'media/corner66-'+name+'.webp'
   });
-  loadFilm()
+  if(!warming)loadFilm()
  }
  function present(){
   if(readyToShow||!active||motion.matches||!loaded||video.seeking||video.readyState<2||video.error)return;
@@ -1356,7 +1520,7 @@ function streetSequence(scene){
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
   if(motion.matches){
-   stopReplay();player.clear();started=false;loaded=false;readyToShow=false;
+   stopReplay();player.clear();started=warming=false;loaded=false;readyToShow=false;
    failed=false;action.hidden=true;
    stage.style.setProperty('--inset','0%');
    scene.classList.remove('hd');topbar.classList.remove('cinema');
@@ -1369,14 +1533,17 @@ function streetSequence(scene){
  // A cached deep link can enter and leave the viewport within a single
  // observer delivery. Sample the final layout once per animation frame instead.
  const margin=limited?550:frugal?2300:5000;
- // Warm just the scroll film after the initial page settles. Avoid competing
- // with first paint, deep links to a form, or explicit foreground playback.
- addEventListener('load',()=>{
-  if(frugal||limited||location.hash&&location.hash!=='#street')return;
-  setTimeout(()=>{
-   if(!started&&!document.hidden&&!film.open&&!overview.open&&!motion.matches)preload()
-  },2400)
- },{once:true});
+ // The deferred script runs after the high-priority hero has been discovered.
+ // Warm only video bytes. Do not fetch the four photos until near the scene.
+ let warming=false;
+ function warm(){
+  if(started||warming||document.hidden||limited||motion.matches||film.open||overview.open)return;
+  if(location.hash&&['#request','#price','#questions'].includes(location.hash))return;
+  warming=true;loadFilm()
+ }
+ if(!frugal||location.hash==='#street')warm();
+ else addEventListener('scroll',warm,{passive:true,once:true});
+ document.addEventListener('visibilitychange',()=>{if(!frugal)warm()});
  addEventListener('scroll',change,{passive:true});
  for(const event of ['resize','pageshow','load','hashchange'])addEventListener(event,change);
  document.addEventListener('visibilitychange',change);

@@ -519,21 +519,8 @@ h1{letter-spacing:-.054em}
 .netMetric strong{font-size:clamp(70px,7.5vw,140px);font-weight:480;line-height:1;letter-spacing:-.08em;font-variant-numeric:tabular-nums}
 .netMetric span{font-size:.9rem;line-height:1.35}
 #netPeriod{color:var(--lime)}
-#district{position:absolute;inset:0;z-index:-1;overflow:hidden}
-.cityPlane{position:absolute;width:max(100%,1250px);aspect-ratio:5/3;left:50%;top:53%;translate:-50% -50%;transform-origin:33% 46%}
-#network[data-focus="1"] .cityPlane{transform-origin:67% 46%}
-.cityPlane img,.road{position:absolute;width:100%;height:100%;inset:0}
 
-.road{color:var(--lime);filter:drop-shadow(0 0 6px #d9e26380)}
-#district:after{position:absolute;content:"";pointer-events:none;inset:0;background:linear-gradient(#101410 0%,#10141011 37%,transparent 53%,#101410e0 81%,#101410 98%);z-index:1}
-[data-point]{position:absolute;left:32.6667%;top:45.83%;transform:translate(-50%,-100%);z-index:2;flex-direction:column;gap:8px;color:var(--paper);filter:drop-shadow(0 8px 15px #0009)}
-[data-point="1"]{left:67.3333%}
-[data-point] svg{width:clamp(34px,3.6vw,67px);transition:scale .32s var(--ease);transform-origin:center bottom}
-[data-point] span{background:var(--paper);color:var(--ink);padding:.55em .93em;font-size:.88rem;letter-spacing:-.02em;border-radius:40px;white-space:nowrap}
-[data-point] b{margin-left:.5em;font-weight:660}
-[data-point][aria-pressed=true]{color:var(--lime)}
-[data-point][aria-pressed=true] span{background:var(--lime)}
-[data-point]:hover svg{scale:1.18}
+
 #focusCopy{width:min(47vw,740px);overflow-wrap:anywhere}
 #focusCopy .type{margin-bottom:.38rem}
 #focusCopy h3{font-size:clamp(24px,2.15vw,46px);text-wrap:pretty}
@@ -543,13 +530,6 @@ h1{letter-spacing:-.054em}
 .netActions{pointer-events:auto;justify-content:end;flex-wrap:wrap;font-size:.91rem}
 .netActions .btn{font-size:.9rem}
 #network .circle{background:none;color:#fff;border:1px solid #ffffff4a;width:48px;height:48px;min-height:48px;font-size:1.32rem}
-@media(prefers-reduced-motion:no-preference){
- .lit .cityPlane{animation:pullback 1.56s cubic-bezier(.18,.76,.18,.99) both}
- .lit [data-point]{animation:rise .66s .28s var(--ease) both}
- .lit [data-point="1"]{animation-delay:.57s}
- @keyframes pullback{from{transform:scale(2.9) rotate(-7deg);opacity:.33}to{transform:scale(1) rotate(0);opacity:1}}
- @keyframes rise{from{opacity:0;translate:0 38px}to{opacity:1;translate:0 0}}
-}
 .priceLine{display:flex;gap:1rem 2.4rem;flex-wrap:wrap;font-size:.89rem;letter-spacing:-.022em;margin:2rem 0;color:var(--muted)}
 .priceLine b{font-weight:590;color:var(--ink);margin-left:.45rem}
 .inbox{display:grid;grid-template-columns:1fr 1.14fr;gap:6vw}
@@ -575,7 +555,7 @@ h1{letter-spacing:-.054em}
  body:not([data-industry="0"]) .intro .type{max-width:40vw}
  body:not([data-industry="0"]) .hero:after{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(var(--paper),transparent 22%),linear-gradient(90deg,var(--paper) 22%,#f8f7f3ee 33%,transparent 59%);pointer-events:none}
 }
-@media(max-width:1080px){.netActions{max-width:300px;justify-content:start}.netMetric strong{font-size:4rem}.cityPlane{width:1160px}}
+@media(max-width:1080px){.netActions{max-width:300px;justify-content:start}.netMetric strong{font-size:4rem}}
 @media(max-width:960px){
  .partners .choose{font-size:.9rem}
  body:not([data-industry="0"]) .town img{object-position:67% 50%}
@@ -588,11 +568,6 @@ h1{letter-spacing:-.054em}
  .netHead .type{font-size:.78rem;margin-bottom:.62rem}
  .netHead h2{font-size:clamp(27px,7.5vw,44px)}
  .netMetric strong{font-size:2.45rem}.netMetric span{font-size:.72rem}
- #district{position:relative;height:clamp(238px,68vw,340px);margin:.3rem 0 0}
- .cityPlane{width:137%;top:63%}
- #district:after{background:linear-gradient(#101410,transparent 31%,transparent 63%,#101410 100%)}
- [data-point] span{font-size:clamp(12px,3.55vw,16px);padding:.6em .84em}
- [data-point] svg{width:34px}
  #focusCopy{width:100%}
  #focusCopy h3{font-size:1.34rem}
  #focusCopy p{font-size:.9rem;margin-top:.54rem}
@@ -612,8 +587,6 @@ h1{letter-spacing:-.054em}
 #connect:not(.near),#connect.chosen:not(.near):before{background-image:none}
 .economy .previewCity{filter:none}
 .netHead .type{margin-bottom:.65rem}
-#network [data-point] svg{margin-bottom:6px}
-#network .routeStroke{stroke-width:2.3px}
 @media(max-width:700px){
  #request{padding-block:2rem}.inbox{gap:1.5rem}
  #summary{margin-top:1rem}
@@ -624,14 +597,9 @@ h1{letter-spacing:-.054em}
 }
 
 
-[data-point]:hover svg{scale:1.08}
-#network [data-point][aria-pressed=true] svg{filter:drop-shadow(0 2px 4px #1118)}
 @media(prefers-reduced-motion:no-preference){
- #network .cityPlane img{transition:filter .75s,opacity .65s}
  .lit .netMetric strong{animation:readout .8s .35s var(--ease) both}
  @keyframes readout{from{opacity:0;translate:0 14px}}
- .lit .road circle{animation:pulse 2.2s .9s ease-in-out 2 both;offset-path:path("M392 330 C452 156 748 156 808 330")}
- .lit[data-focus="1"] .road circle{animation-direction:reverse}
  @keyframes pulse{0%{opacity:0;offset-distance:0%}12%,85%{opacity:1}100%{opacity:0;offset-distance:100%}}
 }
 
@@ -818,21 +786,6 @@ body[data-industry="0"] .town:after{display:none}
 .thread article:not(:last-child):after{content:"";position:absolute;left:calc(1.25rem - 1px);top:2.5rem;bottom:0;width:3px;transform-origin:top;transform:scaleY(var(--progress,0));background:linear-gradient(#c8d047,#acba15);box-shadow:0 0 15px #ceda65a6}
 @media(min-width:961px) and (min-height:620px){.situation{position:sticky;top:calc(var(--top) + 10vh);align-self:start}}
 /* District */
-#network .cityPlane{width:min(100%,1080px);top:56%;animation:none}
-#network [data-point]{animation:none;gap:4px;filter:drop-shadow(0 5px 9px #101410bb)}
-#network [data-point] svg{width:clamp(23px,2.45vw,42px);margin:0}
-#network [data-point] span{background:#141911ea;color:#f7f8e7;font-size:clamp(14px,1.07vw,19px);transition:color .5s,background .5s}
-#network [data-point] b{color:#ebf77b}
-#network [data-point][aria-pressed=true] span{color:#171910;background:var(--lime)}
-#network [data-point][aria-pressed=true] b{color:inherit}
-#network [data-point]:before{position:absolute;content:"";width:130%;height:126%;bottom:-66%;background:radial-gradient(ellipse,#f8ff9b85,transparent 66%);z-index:-1;pointer-events:none;opacity:.5;transition:opacity .65s}
-#network [data-point][aria-pressed=true]:before{opacity:1}
-#district [data-point="2"]{left:18.917%;top:21.806%}
-#district [data-point="3"]{left:80.25%;top:21.806%}
-#district [data-point="4"]{left:21.92%;top:73.75%}
-#district [data-point="5"]{left:79.167%;top:73.75%}
-#district:after{z-index:0}
-#district .road{z-index:1;pointer-events:none}
 #network .focusPanel{margin-top:clamp(430px,40vw,545px)}
 #network .netActions{pointer-events:auto}
 #network .netHead{z-index:2}
@@ -879,7 +832,6 @@ body[data-industry="0"] .town:after{display:none}
 .trial{padding:1.2rem 0;margin:1rem 0;border-top:1px solid var(--line)}
 .trial b{letter-spacing:-.03em;font-weight:560;font-size:1.23rem}
 @media(max-width:960px){
- #network .cityPlane{width:min(100%,820px)}
  #network .focusPanel{margin-top:340px}
  #cases{grid-template-columns:1fr}
  #visitMetrics{grid-template-columns:repeat(3,1fr)}
@@ -889,14 +841,7 @@ body[data-industry="0"] .town:after{display:none}
  .ranking th:first-child{background:var(--ink);position:sticky;left:0;z-index:1}
 }
 @media(max-width:760px){
- #network #district{position:relative;height:clamp(284px,80vw,475px);margin:0}
- #network .cityPlane{width:113%;top:57%;height:100%}
- #network .road{width:100%;height:100%}
  #network .focusPanel{margin-top:0}
- #network [data-point] span{display:flex;flex-direction:column;align-items:center;border-radius:13px;font-size:clamp(12px,3.3vw,15px);padding:4px 8px}
- #network [data-point] b{margin:0}
- #network [data-point] svg{width:18px}
- #network [data-point]{gap:1px}
  .paths{grid-template-columns:1fr}
  .thread article:not(:last-child){padding-bottom:2.25rem}
  .statsPanel select{font-size:.9rem}
@@ -927,7 +872,6 @@ body[data-industry="0"] .town:after{display:none}
 @media(min-width:761px){
  #network{padding-block:clamp(25px,3.4vh,60px)}
  #network .focusPanel{margin-top:clamp(364px,45vh,515px)}
- #network .cityPlane{height:clamp(490px,58vh,700px);width:min(100%,1100px);top:53%}
 
  #network .netHead h2{font-size:clamp(42px,3.85vw,78px)}
  #network .netActions{max-width:42%}
@@ -939,7 +883,7 @@ body[data-industry="0"] .town:after{display:none}
 .reportLinks #showQR{margin:0;font:inherit}
 #employees{scroll-margin-top:calc(var(--top) + 1rem)}
 #cases details[open]>div{animation:enter .4s var(--ease)}
-@media(min-width:1680px){#network .cityPlane{top:57%}#network .netHead h2{font-size:64px}}
+@media(min-width:1680px){#network .netHead h2{font-size:64px}}
 @media(max-width:760px){
  .ranking{overflow:visible}
  .ranking table,.ranking tbody{display:block;width:100%}
@@ -1025,7 +969,6 @@ body[data-industry="0"] .town:after{display:none}
  #network .netHead h2{font-size:clamp(38px,min(3.75vw,5.95vh),72px)}
  #network .netHead h2 br{display:block}
  #network .focusPanel{margin-top:clamp(374px,45vh,540px)}
- #network .cityPlane{height:clamp(464px,54vh,664px);top:54%}
  #network{min-height:clamp(730px,calc(100svh - var(--top)),1120px)}
  .steps{margin-top:3rem}
  .steps article p{max-width:24em}
@@ -1083,7 +1026,6 @@ body[data-industry="0"] .town:after{display:none}
  .type{line-height:1.35}
  .netHead .type{max-width:15em}
  #network .circle,#menu{min-height:44px;min-width:44px}
- #district [data-point]{min-width:44px;min-height:44px}
 }
 @media(max-width:360px){
  #presets{gap:2px}
@@ -1231,9 +1173,7 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
 #branches .branch{padding-inline:4px 8px}
 #branches .branch[aria-pressed=true]{border-top-color:var(--lime)}
 #branches .branch:focus-visible{outline-offset:1px}
-#network .cityPlane{will-change:auto}
 
-#network [data-point] span{background:#141911}
 #network .netMetric>span{max-width:9em}
 #stage blockquote.extended{font-size:clamp(18px,1.6vw,30px);line-height:1.28}
 #cases details p{margin-bottom:0}
@@ -1299,13 +1239,6 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
 .cityFrame .launchFilm:before{width:37%;height:42%;margin:0;transform:translateX(9%)}
 .grade:before{content:'';position:absolute;z-index:-1;left:50%;top:calc(100% - 6px);width:42%;height:calc(var(--rise) + 8px);transform:translateX(-50%);background:linear-gradient(to bottom,var(--tone),transparent);opacity:var(--wake);clip-path:polygon(0 0,100% 0,54% 100%,46% 100%)}
 .grade{filter:drop-shadow(0 2px 3px #3925132e)}
-/* Continuous falloff, including all four sides while the map pulls back. */
-#network .cityPlane img{
- --edge:transparent 1%,#0000000c 5%,#0005 12%,#000c 19%,#000 27%,#000 73%,#000c 81%,#0005 88%,#0000000c 95%,transparent 99%;
- -webkit-mask-image:linear-gradient(90deg,var(--edge)),linear-gradient(var(--edge));
- -webkit-mask-composite:source-in;
- mask-image:linear-gradient(90deg,var(--edge)),linear-gradient(var(--edge));mask-composite:intersect;
-}
 #outcome{isolation:isolate;position:relative;overflow:hidden;background:#101410}
 .turnPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-2;opacity:.74;transition:transform 1.65s var(--ease),filter 1.2s}
 #outcome:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c100df5 0%,#101410c9 32%,#10141042 85%),linear-gradient(#101410,transparent 36%,transparent 64%,#101410a6)}
@@ -1388,8 +1321,6 @@ body :is(button,a,input,summary,select,textarea){scroll-margin-block:12px}
 @media(prefers-reduced-motion:reduce){#hand,.turnPhoto,.beats button{transition:none!important}}
 
 
-#network .cityPlane{z-index:1}
-#network #district:after{display:none}
 #focusCopy .followStory{margin-top:.2rem;color:var(--lime);gap:.6em;font-size:.88rem}
 #focusCopy .followStory i{transform:rotate(135deg)}
 #cases .sourceExample{display:flex;width:fit-content;margin-bottom:1.1rem}
@@ -1420,12 +1351,7 @@ body:not([data-industry="0"]) #outcome .turnPhoto{width:208%;max-width:none;obje
 #network{border-bottom:none}
 .turnPhoto{-webkit-mask-image:linear-gradient(#000 70%,transparent 100%);mask-image:linear-gradient(#000 70%,transparent 100%)}
 #outcome:after{position:absolute;content:"";inset:auto 0 0;height:16%;z-index:-1;background:linear-gradient(transparent,var(--ink));pointer-events:none}
-@media(max-width:700px){
- #network .cityPlane img{
-   -webkit-mask-image:linear-gradient(90deg,transparent 6%,#0002 10%,#000 26%,#000 74%,#0002 90%,transparent 94%),linear-gradient(transparent,#000 24%,#000 66%,#0003 82%,transparent 92%);
-   mask-image:linear-gradient(90deg,transparent 6%,#0002 10%,#000 26%,#000 74%,#0002 90%,transparent 94%),linear-gradient(transparent,#000 24%,#000 66%,#0003 82%,transparent 92%)
- }
-}
+
 #focusCopy .followStory{padding-right:12px;max-width:100%}
 #focusCopy .followStory i{flex:none}
 .turnBackdrop{position:absolute;inset:0;overflow:hidden;z-index:-2}
@@ -1807,3 +1733,90 @@ header.cinema:not(.open):not(:focus-within){transform:translateY(-105%)}
 }
 @media(prefers-reduced-motion:reduce){.filmPin path{animation:none}}
 
+
+/* Crop 288px per side, compensate for the original pan at the same scale. */
+@media(max-aspect-ratio:1/1){
+ .quarter video.portraitCut{
+  --panFix:min(10.752vh,calc(9.632vw + var(--room,0) * 3.696vw));
+  object-position:calc(50% + var(--streetPan,0) * (21% - var(--panFix))) center
+ }
+ @supports(height:1dvh){.quarter video.portraitCut{--panFix:min(10.752dvh,calc(9.632vw + var(--room,0) * 3.696vw))}}
+}
+
+/* Night plan. The map has its own row, independent of the height of the case. */
+#network{min-height:0;padding-block:clamp(36px,3.8vw,72px);background:#101410}
+#network .netHead,#network .focusPanel{position:relative;z-index:2;align-items:flex-start}
+#network .netHead .type{margin-bottom:.55em}
+#network .netMetric{align-items:center}
+#network .netMetric strong{font-size:clamp(68px,7vw,132px);letter-spacing:-.07em}
+#network .focusPanel{align-items:flex-end;margin-top:0}
+#network .focusPanel a{pointer-events:auto}
+#network #district{position:relative;inset:auto;overflow:visible;z-index:1;margin:0;height:clamp(375px,29vw,586px)}
+#network .cityPlane{position:absolute;inset:0;translate:none;width:100%;height:100%;aspect-ratio:auto;animation:none}
+#district .cityInk{position:absolute;inset:auto 0;width:100%;display:block;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#0006 17%,#000 34%,#000 67%,#0006 83%,transparent);mask-image:linear-gradient(to bottom,transparent,#0006 17%,#000 34%,#000 67%,#0006 83%,transparent)}
+#network .road{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible;fill:none;stroke:#fff9b8;stroke-width:1.55;stroke-linecap:round}
+#network .road path{opacity:0}
+#network [data-point]{
+ --pin:clamp(24px,2.1vw,39px);--anchor:calc(var(--pin) * .5);
+ flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:calc(var(--pin)*.4);
+ position:absolute;z-index:2;color:var(--paper);min-height:46px;transform:translate(calc(-1 * var(--anchor)),-100%);
+ width:max-content;text-align:left;overflow:visible;isolation:isolate;
+ filter:none;animation:none;padding:0 6px 6px 0;outline-offset:6px
+}
+#network [data-point] span,#network [data-point][aria-pressed=true] span{
+ display:block;color:inherit;background:none;padding:0;border-radius:0;
+ font-size:clamp(15px,1.22vw,23px);line-height:1.16;font-weight:580;letter-spacing:-.025em;
+ text-shadow:0 1px 5px #090e09,0 1px 12px #080a07
+}
+#network [data-point] span:before{
+ content:"";position:absolute;inset:-28px -54px -21px -44px;z-index:-1;
+ background:radial-gradient(ellipse,#0c100def 8%,#0b100de6 28%,transparent 71%);pointer-events:none
+}
+#network [data-point] span b,#network [data-point][aria-pressed=true] span b{
+ display:block;color:var(--lime);font-weight:550;font-size:.96em;margin:4px 0 0;font-variant-numeric:tabular-nums
+}
+#network [data-point] svg{width:var(--pin);transition:scale .32s var(--ease);margin:0;transform-origin:50% 100%;align-self:end;filter:drop-shadow(0 3px 4px #000b)}
+#network [data-point][aria-pressed=true]{color:var(--lime);z-index:3}
+#network [data-point][aria-pressed=true] svg{scale:1.36;filter:drop-shadow(0 1px 8px #dce77c62)}
+#network [data-point]:before,#network [data-point] .echo{
+ position:absolute;content:"";left:var(--anchor);top:100%;bottom:auto;pointer-events:none;
+ width:7px;height:7px;border-radius:50%;translate:-50% -50%;background:#f8f7f3;
+ box-shadow:0 0 0 4px #fff2;opacity:1;z-index:-1
+}
+#network [data-point] .echo{background:none;width:55px;height:55px;box-shadow:none;border:1px solid var(--lime);opacity:0}
+#network [data-point][aria-pressed=true]:before{
+ background:var(--lime);box-shadow:0 0 0 7px #dbe7653b,0 0 0 8px #dbe76554,0 0 0 20px #dbe76514,0 0 0 21px #dbe7653b,0 0 36px 13px #dbe76563
+}
+#network [data-point]:is(:focus-visible,:hover) span{text-decoration:underline;text-underline-offset:4px}
+#network .netActions{flex:1}
+#network #focusCopy p{margin-top:.55rem}
+#network #focusCopy h3{max-width:37ch}
+@media(min-width:701px) and (max-width:1080px){
+ #network #district{height:365px}
+ #network .netMetric{align-items:end}
+ #network .netHead h2{font-size:clamp(36px,4.6vw,48px)}
+ #network .netActions{justify-content:flex-end}
+ #network .netActions .btn{padding-inline:1.08rem}
+}
+@media(max-width:700px){
+ #network{padding-block:30px}
+ #network .netMetric{align-items:end;gap:6px}
+ #network .netMetric strong{font-size:clamp(40px,11vw,55px)}
+ #network .netMetric>span{max-width:none;white-space:nowrap}
+ #network .netMetric span{font-size:clamp(10.5px,3vw,15px)}
+ #network .netHead h2{font-size:clamp(23px,7vw,44px)}
+ #network .netHead .type{font-size:clamp(11px,3.2vw,15px)}
+ #network #district{height:clamp(326px,89vw,425px)}
+ #network [data-point]{--pin:21px;gap:9px}
+ #network [data-point] span,#network [data-point][aria-pressed=true] span{font-size:clamp(13px,3.52vw,17px)}
+ #network [data-point] span:before{inset:-24px -24px -16px -33px}
+ #network #focusCopy h3{font-size:clamp(21px,5.4vw,27px)}
+ #network #focusCopy .followStory{font-size:clamp(13px,3.6vw,17px)}
+ #network .netActions{max-width:none;justify-content:flex-start}
+}
+
+
+#network [data-point]:hover svg{scale:1.18}
+#network [data-point][aria-pressed=true]:hover svg{scale:1.36}
+#network [data-point]:focus-visible{outline:2px solid var(--lime)}
+@media(prefers-reduced-motion:reduce){#network [data-point] svg{transition:none}}
