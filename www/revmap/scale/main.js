@@ -15,10 +15,10 @@ all('[data-src],#connect').forEach(n=>near.observe(n));
 const cafes=['Садовая, 8','Мира, 12'],replies=doc.slice(9,11),maps=['Яндекс Карты','2ГИС','Zoon'];
 const industries=[
  ['Кафе','Вместе со\u00a0счётом','Поставьте табличку на\u00a0стол. Гость сможет оценить завтрак, пока ждёт расчёта.','Как\u00a0прошёл визит?',69],
- ['Салон','У зеркала мастера','Клиент видит новую стрижку в\u00a0зеркале. Предложите ему оценить работу мастера.','Как вам стрижка?',65],
- ['Клиника','В регистратуре','После приёма спросите, легко\u00a0ли было записаться. Медицинские данные не нужны.','Как прошла запись?',67],
- ['Автосервис','При выдаче ключей','Спросите, объяснил\u00a0ли мастер смету и\u00a0совпала\u00a0ли цена с той, о которой договорились.','Как вам сервис?',66],
- ['Отель','При выезде','У\u00a0стойки выезда спросите, как прошла ночь и\u00a0всё\u00a0ли устроило гостя в\u00a0номере.','Как вам проживание?',66]
+ ['Салон','У\u00a0зеркала мастера','Клиент видит новую стрижку в\u00a0зеркале. Предложите ему оценить работу мастера.','Как\u00a0вам стрижка?',65],
+ ['Клиника','В\u00a0регистратуре','После приёма спросите, легко\u00a0ли\u00a0было записаться. Медицинские данные не\u00a0нужны.','Как\u00a0прошла запись?',67],
+ ['Автосервис','При\u00a0выдаче ключей','Спросите, объяснил\u00a0ли\u00a0мастер смету и\u00a0совпала\u00a0ли\u00a0цена с\u00a0той, о\u00a0которой договорились.','Как\u00a0вам сервис?',66],
+ ['Отель','При\u00a0выезде','У\u00a0стойки выезда спросите, как\u00a0прошла ночь и\u00a0всё\u00a0ли\u00a0устроило гостя в\u00a0номере.','Как\u00a0вам проживание?',66]
 ];
 function toggle(v){topbar.classList.toggle('open',v);menu.setAttribute('aria-expanded',v)}
 menu.onclick=()=>{
@@ -66,18 +66,18 @@ if(sector){
 // One synthetic visit ledger powers the map, report, employees and print view.
 cafes.push('Лесная, 5','Речная, 3','Полевая, 14','Мостовая, 6');
 const extra=[
- ['В выходные гости долго ждут счёт.','Два гостя не нашли детское меню.','Вечером блюда успевают остыть.','Просили добавить столики на двоих.'],
- ['Двое не смогли записаться через сайт.','Не всем объяснили стоимость ухода.','Дважды упомянули слишком тёмный оттенок.','Просили добавить вечерние часы.'],
- ['Два пациента долго ждали у стойки.','Не всем пришло напоминание о приёме.','Не сразу нашли нужный кабинет.','Не всем подошло время записи.'],
- ['При выдаче забыли объяснить гарантию.','Дважды задержали выдачу машины.','Вопросы о наличии деталей повторились.','Просили заранее прислать смету.'],
- ['Дважды пожаловались на шум.','При раннем заезде пришлось ждать.','В номерах не нашли пароль от Wi-Fi.','Просили продлить время завтрака.']
+ ['В\u00a0выходные гости долго ждут счёт.','Два гостя не\u00a0нашли детское меню.','Вечером блюда успевают остыть.','Просили добавить столики на\u00a0двоих.'],
+ ['Двое не\u00a0смогли записаться через сайт.','Не\u00a0всем объяснили стоимость ухода.','Дважды упомянули слишком тёмный оттенок.','Просили добавить вечерние часы.'],
+ ['Два пациента долго ждали у\u00a0стойки.','Не\u00a0всем пришло напоминание о\u00a0приёме.','Не\u00a0сразу нашли нужный кабинет.','Не\u00a0всем подошло время записи.'],
+ ['При\u00a0выдаче забыли объяснить гарантию.','Дважды задержали выдачу машины.','Вопросы о\u00a0наличии деталей повторились.','Просили заранее прислать смету.'],
+ ['Дважды пожаловались на\u00a0шум.','При\u00a0раннем заезде пришлось ждать.','В\u00a0номерах не\u00a0нашли пароль от\u00a0Wi\u2011Fi.','Просили продлить время завтрака.']
 ][sector];
 const moreSteps=[
- ['Сопоставьте время запроса и оплаты счёта.','Проверьте, предлагают ли детское меню при посадке.','Сравните порядок выдачи заказов в разные смены.','Проверьте загрузку небольших столов в выходные.'],
- ['Проверьте, как администратор подтверждает запись.','Согласуйте стоимость до начала процедуры.','Разберите с командой консультацию по цвету.','Сверьте вечерний спрос со свободными окнами.'],
- ['Проверьте, сколько окон открыто утром.','Сравните варианты напоминаний.','Проверьте навигацию от стойки до кабинета.','Сопоставьте спрос и доступные часы приёма.'],
- ['Добавьте условия гарантии в памятку.','Сравните обещанное и фактическое время.','Проверьте, как сообщают о поставках.','Уточните, когда клиент получает расчёт.'],
- ['Проверьте, в каких номерах слышно улицу.','Сверьте график уборки и заезда.','Положите памятку о Wi-Fi в номер.','Сопоставьте загрузку зала с часами завтрака.']
+ ['Сопоставьте время запроса и\u00a0оплаты счёта.','Проверьте, предлагают\u00a0ли\u00a0детское меню при\u00a0посадке.','Сравните порядок выдачи заказов в\u00a0разные смены.','Проверьте загрузку небольших столов в\u00a0выходные.'],
+ ['Проверьте, как\u00a0администратор подтверждает запись.','Согласуйте стоимость до\u00a0начала процедуры.','Разберите с\u00a0командой консультацию по\u00a0цвету.','Сверьте вечерний спрос со\u00a0свободными окнами.'],
+ ['Проверьте, сколько окон открыто утром.','Сравните варианты напоминаний.','Проверьте навигацию от\u00a0стойки до\u00a0кабинета.','Сопоставьте спрос и\u00a0доступные часы приёма.'],
+ ['Добавьте условия гарантии в\u00a0памятку.','Сравните обещанное и\u00a0фактическое время.','Проверьте, как\u00a0сообщают о\u00a0поставках.','Уточните, когда клиент получает расчёт.'],
+ ['Проверьте, в\u00a0каких номерах слышно улицу.','Сверьте график уборки и\u00a0заезда.','Положите памятку о\u00a0Wi\u2011Fi в\u00a0номер.','Сопоставьте загрузку зала с\u00a0часами завтрака.']
 ][sector];
 const teamNames=['Анна','Михаил','Лиза','Илья','София','Марк','Вера','Павел','Алла','Олег','Мария','Ирина','Сергей','Алина','Антон','Вадим','Диана','Юлия'];
 for(let w=0;w<2;w++)for(let i=0;i<4;i++){
@@ -86,16 +86,16 @@ for(let w=0;w<2;w++)for(let i=0;i<4;i++){
 }
 const codes=JSON.parse($('#codes').textContent);
 const examples=[
- ['Долго ждали счёт.','Не нашли детское меню.','Остывшее блюдо.','Не хватило столиков на двоих.'],
- ['Не смогла записаться.','Не объяснили стоимость ухода.','Цвет оказался темнее.','Нет записи вечером.'],
- ['Очередь у стойки.','Не пришло напоминание.','Долго искал кабинет.','Не подошло время.'],
- ['Не объяснили гарантию.','Задержали выдачу машины.','Не было деталей.','Не получил смету.'],
- ['В номере шумно.','Пришлось ждать заселения.','Не нашёл пароль от Wi-Fi.','Рано закончился завтрак.']
+ ['Долго ждали счёт.','Не\u00a0нашли детское меню.','Остывшее блюдо.','Не\u00a0хватило столиков на\u00a0двоих.'],
+ ['Не\u00a0смогла записаться.','Не\u00a0объяснили стоимость ухода.','Цвет оказался темнее.','Нет записи вечером.'],
+ ['Очередь у\u00a0стойки.','Не\u00a0пришло напоминание.','Долго искал кабинет.','Не\u00a0подошло время.'],
+ ['Не\u00a0объяснили гарантию.','Задержали выдачу машины.','Не\u00a0было деталей.','Не\u00a0получил смету.'],
+ ['В\u00a0номере шумно.','Пришлось ждать заселения.','Не\u00a0нашёл пароль от\u00a0Wi\u2011Fi.','Рано закончился завтрак.']
 ][sector];
 replies.push(...examples);
 if(sector){
- replies[1]=['','Не согласовали цвет.','Не подошло время записи.','Не прислали смету.','На выезде была очередь.'][sector];
- weeks[0][1][3]=['','Задали вопрос о согласовании оттенка.','Не всем подошло время записи.','Попросили присылать смету заранее.','При выезде пришлось ждать.'][sector];
+ replies[1]=['','Не\u00a0согласовали цвет.','Не\u00a0подошло время записи.','Не\u00a0прислали смету.','На\u00a0выезде была очередь.'][sector];
+ weeks[0][1][3]=['','Задали вопрос о\u00a0согласовании оттенка.','Не\u00a0всем подошло время записи.','Попросили присылать смету заранее.','При\u00a0выезде пришлось ждать.'][sector];
  doc[16]=['','Когда мастер согласует цвет?','Какие часы оказались неудобными?','Когда отправляют смету?','Сколько стоек было открыто?'][sector];
 }
 const records=cafes.map(()=>[]),week=$('#week'),people=cafes.map((_,i)=>teamNames.slice(3*i,3*i+3));
@@ -177,8 +177,8 @@ function ratingLens(){
   const older=stats(branch,1),newer=stats(branch,0);
   const vals=[older,newer].map(d=>focus<0?d.n:d.b[focus]);
   const detail=focus<0?'Нажмите на\u00a0столбец':bin+' ★  ·  '+fmt(Math.round(1000*m.n/model.n)/10)+'% оценок';
-  legend.innerHTML='<div><strong>'+detail+'</strong><span>'+(focus<0?'Одна точка на\u00a0графике — одна оценка':!m.n?'За эту неделю таких оценок нет':bin<4?'Написали директору · '+m.letters+' из '+m.n:'Перешли на карты · '+m.clicks+' из '+m.n)+'</span></div>'+
-   '<div class="weekly">'+vals.map((v,i)=>'<span class="'+(+week.value===1-i?'chosen':'')+'"><small>'+ (i?'8–14 дек.':'1–7 дек.')+'</small><b>'+v+'</b></span>').join('')+'</div>';
+  legend.innerHTML='<div><strong>'+detail+'</strong><span>'+(focus<0?'Одна точка на\u00a0графике\u00a0— одна оценка':!m.n?'За\u00a0эту неделю таких оценок нет':bin<4?'Написали директору · '+m.letters+' из\u00a0'+m.n:'Перешли на\u00a0карты · '+m.clicks+' из\u00a0'+m.n)+'</span></div>'+
+   '<div class="weekly">'+vals.map((v,i)=>'<span class="'+(+week.value===1-i?'chosen':'')+'"><small>'+ (i?'8–\u206014\u00a0дек.':'1–\u20607\u00a0дек.')+'</small><b>'+v+'</b></span>').join('')+'</div>';
  }
  function draw(animate){
   cancelAnimationFrame(raf);
@@ -265,7 +265,7 @@ function ratingLens(){
    b.querySelector('b').textContent=d.b[i];
    b.setAttribute('aria-label','Оценка '+(i+1)+' из 5. Количество — '+d.b[i]+'. Показать детали');
   });
-  $('#insight b').textContent='1–7 дек.  '+older.avg+' ★  →  8–14 дек.  '+newer.avg+' ★';
+  $('#insight b').textContent='1–\u20607\u00a0дек.  '+older.avg+' ★  →  8–\u206014\u00a0дек.  '+newer.avg+' ★';
   $('#insight p').textContent=d.reason;
   explain();draw(true)
  }
@@ -284,24 +284,24 @@ function report(){
  const activeRow=$('#branches [aria-pressed=true]');
  const icon=$('[data-point] svg').cloneNode(true);icon.setAttribute('aria-hidden','true');activeRow.querySelector('strong').prepend(icon);
  const impact=$('#impact');impact.hidden=!d.last;
- impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1 оценка ('+d.last.stars+' из 5) · ':'')+(d.last.text?'+1 сообщение':'+1 переход в '+d.last.map):'';
+ impact.textContent=d.last?'Ваш визит · '+cafes[branch]+' · '+(d.last.stars?' +1\u00a0оценка ('+d.last.stars+' из\u00a05) · ':'')+(d.last.text?'+1\u00a0сообщение':'+1\u00a0переход в\u00a0'+d.last.map):'';
  const sheet=$('#sheet');sheet.hidden=false;
  sheet.innerHTML='<span class="sheetHead">REVMAP <span>'+week.selectedOptions[0].text+'</span></span><strong>'+doc[5]+'</strong>'+
- cafes.slice(0,2).map((c,i)=>{const x=stats(i);return '<span class="sheetRow"><span>'+c+'<small>'+'Оценки '+x.n+' · '+x.letters+' сообщ.</small></span><span>'+x.avg+' ★</span></span>'}).join('')+
- '<span class="sheetEnd">2 из\u00a06 адресов <i class="arr"></i></span>';
+ cafes.slice(0,2).map((c,i)=>{const x=stats(i);return '<span class="sheetRow"><span>'+c+'<small>'+'Оценки '+x.n+' · '+x.letters+'\u00a0сообщ.</small></span><span>'+x.avg+' ★</span></span>'}).join('')+
+ '<span class="sheetEnd">2\u00a0из\u00a06\u00a0адресов <i class="arr"></i></span>';
  const actions=[
- [doc[22],'Сверьте время приготовления кофе и подачи за стол.','Проверьте загрузку столиков у окна в часы пик.','Уточните у бариста, как часто спрашивают безлактозное молоко.'],
- [doc[22],'Проверьте, как мастер согласует оттенок до окрашивания.','Проверьте, когда клиентам отправляют напоминание о визите.','Добавьте фотографию входа в подтверждение записи.'],
- [doc[22],'Разберите с администраторами, как предложить удобное время приёма.','Проверьте, виден ли от входа указатель на гардероб.','Укажите номер стойки в напоминании о визите.'],
- [doc[22],'Проверьте, когда приёмщик отправляет смету клиенту.','Сопоставьте обещанное и фактическое время выдачи.','Проверьте, кто сообщает клиенту дату поставки деталей.'],
- [doc[22],'Сверьте график администраторов с часами выезда.','Добавьте время завтрака в памятку при заселении.','Укажите, где оставить вещи до заселения.']
+ [doc[22],'Сверьте время приготовления кофе и\u00a0подачи за\u00a0стол.','Проверьте загрузку столиков у\u00a0окна в\u00a0часы пик.','Уточните у\u00a0бариста, как\u00a0часто спрашивают безлактозное молоко.'],
+ [doc[22],'Проверьте, как\u00a0мастер согласует оттенок до\u00a0окрашивания.','Проверьте, когда клиентам отправляют напоминание о\u00a0визите.','Добавьте фотографию входа в\u00a0подтверждение записи.'],
+ [doc[22],'Разберите с\u00a0администраторами, как\u00a0предложить удобное время приёма.','Проверьте, виден\u00a0ли\u00a0от\u00a0входа указатель на\u00a0гардероб.','Укажите номер стойки в\u00a0напоминании о\u00a0визите.'],
+ [doc[22],'Проверьте, когда приёмщик отправляет смету клиенту.','Сопоставьте обещанное и\u00a0фактическое время выдачи.','Проверьте, кто сообщает клиенту дату поставки деталей.'],
+ [doc[22],'Сверьте график администраторов с\u00a0часами выезда.','Добавьте время завтрака в\u00a0памятку при\u00a0заселении.','Укажите, где\u00a0оставить вещи до\u00a0заселения.']
  ];
  $('#decision span').textContent=cafes[branch]+' · Следующий шаг';
  $('#decision strong').textContent=branch<2?actions[sector][Number(week.value)*2+branch]:moreSteps[(branch-2+Number(week.value))%4];
 }
 $('#showQR').onclick=()=>{
  const url=location.pathname+'?c='+branch;
- modal('Персональный QR-код · Демо',cafes[branch],'<div class="qrExample"><img src="'+codes[branch]+'" alt="QR-код для '+cafes[branch]+'"><p>'+doc[5]+' · '+people[branch][0]+'</p><p>Наведите камеру телефона или откройте ссылку. Адрес уже указан. На каждом устройстве демо запускается отдельно.</p><a class="btn" href="'+url+'" target="_blank" rel="noopener">Открыть как клиент '+link+'</a></div>');
+ modal('Персональный QR\u2011код · Демо',cafes[branch],'<div class="qrExample"><img src="'+codes[branch]+'" alt="QR-код для\u00a0'+cafes[branch]+'"><p>'+doc[5]+' · '+people[branch][0]+'</p><p>Наведите камеру телефона или\u00a0откройте ссылку. Адрес уже\u00a0указан. На\u00a0каждом устройстве демо запускается отдельно.</p><a class="btn" href="'+url+'" target="_blank" rel="noopener">Открыть как\u00a0клиент '+link+'</a></div>');
 };
 week.onchange=()=>report();
 $('#branches').onclick=e=>{
@@ -312,7 +312,7 @@ $('#branches').onclick=e=>{
 };
 function stars(){return '<div class="stars" role="group" aria-label="Ваша оценка">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' из 5" data-star="'+n+'" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 15.2 8.4 22.5 9.4 17.2 14.6 18.5 22 12 18.4 5.5 22 6.8 14.6 1.5 9.4 8.8 8.4Z"/></svg></button>').join('')+'</div>'}
 function rate(root,n){root.querySelectorAll('[data-star]').forEach((b,i)=>{b.setAttribute('aria-pressed',n===i+1);b.classList.toggle('on',n>i)})}
-const stage=$('#stage'),addr=()=>cafes[selected]+' · '+(selected<2?doc[7+selected]:people[selected][0]),score=()=>rating?rating+' из 5':'Без оценки';
+const stage=$('#stage'),addr=()=>cafes[selected]+' · '+(selected<2?doc[7+selected]:people[selected][0]),score=()=>rating?rating+' из\u00a05':'Без\u00a0оценки';
 stage.addEventListener('pointermove',e=>{
  if(e.pointerType!=='mouse'||!e.target.closest('[data-star]'))return;
  stage.classList.add('aiming')
@@ -337,7 +337,7 @@ function render(s='guest'){
  const custom=selected>(sector?0:1);
  $('.photo').classList.toggle('qrOnly',custom);
  $('[data-replay]').hidden=custom;
- $('#table').alt=(custom?'QR-код':'Табличка REVMAP')+' · '+cafes[selected];
+ $('#table').alt=(custom?'QR\u2011код':'Табличка REVMAP')+' · '+cafes[selected];
  const asset=custom?codes[selected]:root+'media/'+(sector?(frugal?'industry'+sector:route.end):'table'+selected+(frugal?'-light':''))+'.webp'+(sector?'':'?v=58');
  const fallback=failedPhotos.has(asset);
  if(fallback){$('.photo').classList.add('qrOnly');tablePhoto.alt='QR\u2011код · '+cafes[selected]}
@@ -347,13 +347,13 @@ function render(s='guest'){
  $('#qrOrigin').textContent=addr();
  let html='<p class="micro"><span class="venue">'+doc[5]+' · </span>'+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К\u00a0оценке</button>';
- if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Поставьте оценку. Код уже привязан к\u00a0адресу и\u00a0сотруднику.</p>'+stars()+'<div class="destinations"><div><b>1–\u20603\u00a0★</b>Личное сообщение директору</div><div><b>4–\u20605\u00a0★</b>Отзыв на\u00a0картах</div></div><button class="example" data-quick><span>Пример сообщения · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
- if(s==='write')html+='<h2>Напишите директору</h2><p>Опишите, что случилось. Сообщение останется в демо.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение директору" maxlength="180" placeholder="Расскажите о визите"></textarea><div class="fieldNote micro"><span>Без личных данных</span><span id="messageLength"></span></div><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
- if(s==='maps')html+='<h2>Где\u00a0оставить отзыв?</h2><p>Выберите площадку. В демо мы покажем переход в отчёте. Ничего не публикуется.</p><div class="options channels">'+maps.map((m,i)=>'<button data-to="'+i+'"><span aria-hidden="true">'+['Я','2','Z'][i]+'</span>'+m+link+'</button>').join('')+'</div>'+back;
+ if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Поставьте оценку. Код уже\u00a0привязан к\u00a0адресу и\u00a0сотруднику.</p>'+stars()+'<div class="destinations"><div><b>1–\u20603\u00a0★</b>Личное сообщение директору</div><div><b>4–\u20605\u00a0★</b>Отзыв на\u00a0картах</div></div><button class="example" data-quick><span>Пример сообщения · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
+ if(s==='write')html+='<h2>Напишите директору</h2><p>Опишите, что\u00a0случилось. Сообщение останется в\u00a0демо.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение директору" maxlength="180" placeholder="Расскажите о визите"></textarea><div class="fieldNote micro"><span>Без\u00a0личных данных</span><span id="messageLength"></span></div><div class="actions"><button class="btn" data-submit disabled>Отправить в\u00a0демо '+link+'</button>'+back+'</div>';
+ if(s==='maps')html+='<h2>Где\u00a0оставить отзыв?</h2><p>Выберите площадку. В\u00a0демо мы\u00a0покажем переход в\u00a0отчёте. Ничего не\u00a0публикуется.</p><div class="options channels">'+maps.map((m,i)=>'<button data-to="'+i+'"><span aria-hidden="true">'+['Я','2','Z'][i]+'</span>'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
  const v=records[selected].at(-1);
- const response=v.text===replies[selected]?(selected<2?doc[15+selected]:moreSteps[selected-2]):'Команда видит обращение по адресу '+cafes[selected]+'. Сопоставьте его с другими сообщениями за неделю.';
- html+='<h2>'+(v.text?'Сообщение директору':'Переход на карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В отчёте появился один переход. Публикацию отзыва это не подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Открыть карту сети '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1 сообщение':'+1 переход')+(rating?' · +1 оценка':'')+'</span>';
+ const response=v.text===replies[selected]?(selected<2?doc[15+selected]:moreSteps[selected-2]):'Команда видит обращение по\u00a0адресу '+cafes[selected]+'. Сопоставьте его с\u00a0другими сообщениями за\u00a0неделю.';
+ html+='<h2>'+(v.text?'Сообщение директору':'Переход на\u00a0карты')+'</h2>'+(v.text?'<blockquote></blockquote><p>'+response+'</p>':'<blockquote>'+v.map+'</blockquote><p>В\u00a0отчёте появился один переход. Публикацию отзыва это\u00a0не\u00a0подтверждает.</p>')+'<div class="actions"><button data-results class="btn">Открыть карту сети '+link+'</button></div><span class="micro">Учебный пример · '+(v.text?'+1\u00a0сообщение':'+1\u00a0переход')+(rating?' · +1\u00a0оценка':'')+'</span>';
  }
  stage.innerHTML=html;
  if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
@@ -730,7 +730,7 @@ function updateAtlas(d){
  });
  focusRows.replaceChildren(...rows);
  $('#netTotal').textContent=list.reduce((sum,item)=>sum+item.n,0);
- $('#netPeriod').textContent=week.selectedOptions[0].text;
+ $('#netPeriod').textContent=week.selectedOptions[0].text.replace(/–(?=\d)/,'–\u2060').replace(' ','\u00a0');
  atlas.dataset.focus=String(branch);
  pins.forEach((btn,i)=>{
   btn.setAttribute('aria-pressed',branch===i);
@@ -928,16 +928,16 @@ $('#replayNet').onclick=()=>{atlas.classList.remove('lit');void atlas.offsetWidt
 // A worked example. Timings and outcomes belong to the business, never to the QR ledger.
 const outcome=$('#outcome');
 const lesson=[
- ['Блюда ждали официанта','Кухня готовила вовремя. Задержку заметили, когда сверили время готовности и подачи. На утреннюю смену поставили второго официанта.','Завтраки подают быстрее','Кафе сверило время от заказа до подачи по 40 утренним чекам за каждую неделю. В среднем гость ждал на 9 минут меньше.','Время подачи','мин',24,15],
- ['Между записями нет запаса','Администратор сверил расписание с началом визитов. После сложного окрашивания оставили 15 минут на подготовку места.','Меньше задержек между визитами','Салон сравнил по 50 записей за две недели. На второй неделе с опозданием больше десяти минут начались два визита.','Задержки','из 50',8,2],
- ['В регистратуре час пик','Администратор сверил журнал звонков с расписанием. С 8 до 10 утра на звонки стал отвечать ещё один сотрудник.','Меньше пропущенных звонков','В журнале телефонии сравнили по 100 утренних звонков за каждую неделю. Пропущенных стало на восемь меньше.','Пропущено','из 100',12,4],
- ['Смету меняли без звонка','Мастер сверил заказ-наряды. Теперь до начала дополнительных работ он звонит клиенту и присылает новую смету.','Меньше расхождений в счёте','Сервис сравнил по 30 заказ-нарядов за каждую неделю. Расхождений с последней согласованной сметой стало на пять меньше.','Расхождения','из 30',6,1],
- ['Стойка не знала о готовых номерах','Руководитель сверил время уборки и выдачи ключей. Теперь горничная отмечает готовность номера сразу после проверки.','Гости быстрее получают ключи','Отель сопоставил по 40 заселений за каждую неделю. В журнале стойки среднее время ожидания сократилось на 11 минут.','До выдачи ключей','мин',18,7]
+ ['Блюда ждали официанта','Кухня готовила вовремя. Задержку заметили, когда сверили время готовности и\u00a0подачи. На\u00a0утреннюю смену поставили второго официанта.','Завтраки подают быстрее','Кафе сверило время от\u00a0заказа до\u00a0подачи по\u00a040\u00a0утренним чекам за\u00a0каждую неделю. В\u00a0среднем гость ждал на\u00a09\u00a0минут меньше.','Время подачи','мин',24,15],
+ ['Между записями нет запаса','Администратор сверил расписание с\u00a0началом визитов. После сложного окрашивания оставили 15\u00a0минут на\u00a0подготовку места.','Меньше задержек между визитами','Салон сравнил по\u00a050\u00a0записей за\u00a0две недели. На\u00a0второй неделе с\u00a0опозданием больше десяти минут начались два визита.','Задержки','из\u00a050',8,2],
+ ['В\u00a0регистратуре час пик','Администратор сверил журнал звонков с\u00a0расписанием. С\u00a08\u00a0до\u00a010\u00a0утра на\u00a0звонки стал отвечать ещё\u00a0один сотрудник.','Меньше пропущенных звонков','В\u00a0журнале телефонии сравнили по\u00a0100\u00a0утренних звонков за\u00a0каждую неделю. Пропущенных стало на\u00a0восемь меньше.','Пропущено','из\u00a0100',12,4],
+ ['Смету меняли без\u00a0звонка','Мастер сверил заказ\u2011наряды. Теперь до\u00a0начала дополнительных работ он\u00a0звонит клиенту и\u00a0присылает новую смету.','Меньше расхождений в\u00a0счёте','Сервис сравнил по\u00a030\u00a0заказ\u2011нарядов за\u00a0каждую неделю. Расхождений с\u00a0последней согласованной сметой стало на\u00a0пять меньше.','Расхождения','из\u00a030',6,1],
+ ['Стойка не\u00a0знала о\u00a0готовых номерах','Руководитель сверил время уборки и\u00a0выдачи ключей. Теперь горничная отмечает готовность номера сразу после проверки.','Гости быстрее получают ключи','Отель сопоставил по\u00a040\u00a0заселений за\u00a0каждую неделю. В\u00a0журнале стойки среднее время ожидания сократилось на\u00a011\u00a0минут.','До\u00a0выдачи ключей','мин',18,7]
 ][sector];
 const [actionTitle,actionCopy,finalTitle,finalCopy,metric,unit,from,to]=lesson;
 const beats=[
- ['«'+doc[9].replace(/\.$/,'')+'»',doc[11]+' Управляющий открыл отчёт по Садовой и решил проверить, где теряется время.'.replace('где теряется время',sector===3?'как менялась смета':'где теряется время'),3,'сообщения','8–14 декабря'],
- [actionTitle,actionCopy,from,unit,metric+' до изменений'],
+ ['«'+doc[9].replace(/\.$/,'')+'»',doc[11]+' Управляющий открыл отчёт по\u00a0Садовой и\u00a0решил проверить, где\u00a0теряется время.'.replace('где\u00a0теряется время',sector===3?'как\u00a0менялась смета':'где\u00a0теряется время'),3,'сообщения','8–\u206014\u00a0декабря'],
+ [actionTitle,actionCopy,from,unit,metric+' до\u00a0изменений'],
  [finalTitle,finalCopy,to,unit,metric+' через неделю']
 ];
 // Reserve the full story copy at the actual width. Hidden rows never contain controls.
@@ -1000,7 +1000,7 @@ function depth(mode){
 function digest(d){
  $('#compactStats').innerHTML=[['Оценки',d.n],['Сообщения',d.letters],['На\u00a0карты',d.clicks]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('');
  $('#agencyView strong').textContent=doc[5]+' · '+week.selectedOptions[0].text;
- $('#agencyView p').textContent=['Оценки','Сообщения','Переходы на карты'].map((name,k)=>name+' — '+cafes.reduce((sum,_,i)=>sum+stats(i)[['n','letters','clicks'][k]],0)).join(' · ');
+ $('#agencyView p').textContent=['Оценки','Сообщения','Переходы на\u00a0карты'].map((name,k)=>name+' — '+cafes.reduce((sum,_,i)=>sum+stats(i)[['n','letters','clicks'][k]],0)).join(' · ');
 }
 modes.forEach(b=>b.onclick=()=>depth(b.dataset.depth));
 $('#showMoreData').onclick=e=>{
@@ -1043,7 +1043,7 @@ if(faqItems.length>6 && !location.hash.startsWith('#questions')){
  const show=value=>{
    for(const q of faqItems.slice(6))q.hidden=!value;
    more.setAttribute('aria-expanded',String(value));
-   more.textContent=value?'Свернуть вопросы ↑':'Все вопросы ('+faqItems.length+') ↓';
+   more.textContent=value?'Свернуть вопросы ↑':'Все\u00a0вопросы ('+faqItems.length+') ↓';
  };
  show(false);$('#questions').append(more);
  more.onclick=()=>{
@@ -1121,7 +1121,7 @@ function choosePlace(i,user=true){
  const name=industries[place][0];
  shots.setAttribute('aria-label','Открыть демо · '+name);
  if(galleryNear||user)setShot(place);
- $('#sceneControl').setAttribute('aria-label','Смотреть видео · '+name+' · 30 секунд');
+ $('#sceneControl').setAttribute('aria-label','Смотреть видео · '+name+' · 30\u00a0секунд');
  panels.forEach(({btn,text},k)=>{
   btn.setAttribute('aria-pressed',k===place);
   text.setAttribute('aria-hidden',k!==place);
@@ -1176,25 +1176,25 @@ const labels=industries.map(x=>x[0]).concat('Другой бизнес');
 let amount=1,configured=route.industry,plan={place:route.industry?sector:null,goal:null},draftPlan=null;
 function tariff(n){
  const multi=n>5,base=n===1?3000:multi?10000:5000;
- return {name:n===1?'Старт':multi?'Сеть':'Бизнес',cost:(multi?'от ':'')+num(base)+'\u00a0₽',unit:num(Math.round(base/n))+'\u00a0₽',details:n===1?'Одна точка. Страница заведения, QR-код и базовая статистика. Уточните подключение уведомлений в Telegram.':multi?'Сопровождение сети. Обсудите работу с карточками и выгрузку отчётов. Состав работ и итоговую цену согласуем отдельно.':'До пяти адресов, оформление страницы под ваш бренд и аналитика по филиалам.'}
+ return {name:n===1?'Старт':multi?'Сеть':'Бизнес',cost:(multi?'от\u00a0':'')+num(base)+'\u00a0₽',unit:num(Math.round(base/n))+'\u00a0₽',details:n===1?'Одна точка. Страница заведения, QR\u2011код и\u00a0базовая статистика. Уточните подключение уведомлений в\u00a0Telegram.':multi?'Сопровождение сети. Обсудите работу с\u00a0карточками и\u00a0выгрузку отчётов. Состав работ и\u00a0итоговую цену согласуем отдельно.':'До\u00a0пяти адресов, оформление страницы под\u00a0ваш бренд и\u00a0аналитика по\u00a0филиалам.'}
 }
 function advice(n,g){
- if(g===2)return 'Согласуйте с первым клиентом площадки и дату разбора отчёта. Условия работы с несколькими компаниями обсуждаются отдельно.';
- if(g===1)return n>1?'Сравните оценки филиалов за одну неделю. Проверьте, сколько ответов собрал каждый адрес.':'Пока у\u00a0вас один адрес, сравните две недели. Сравнение филиалов появится в плане после добавления второго адреса.';
- return 'Подготовьте ссылки на карты и выберите, кто будет разбирать сообщения.'
+ if(g===2)return 'Согласуйте с\u00a0первым клиентом площадки и\u00a0дату разбора отчёта. Условия работы с\u00a0несколькими компаниями обсуждаются отдельно.';
+ if(g===1)return n>1?'Сравните оценки филиалов за\u00a0одну неделю. Проверьте, сколько ответов собрал каждый адрес.':'Пока у\u00a0вас один адрес, сравните две недели. Сравнение филиалов появится в\u00a0плане после добавления второго адреса.';
+ return 'Подготовьте ссылки на\u00a0карты и\u00a0выберите, кто будет разбирать сообщения.'
 }
 function recap(){
  const contact=$('#connect'),visual=Number.isInteger(plan.place)&&plan.place>=0&&plan.place<industries.length;
  contact.classList.toggle('chosen',visual);$('#venue').hidden=!visual;
  if(visual)contact.style.setProperty('--scene','url("'+new URL(root+'media/'+(plan.place?'industry'+plan.place:'table0-light')+'.webp?v=55',document.baseURI).href+'")');
  else contact.style.removeProperty('--scene');
- const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
- $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с\u00a0одного\u00a0адреса?';
- $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+'. После пробного периода — '+t.cost+' в месяц':'Уточним адрес и\u00a0площадки для\u00a0отзывов. Подготовим QR\u2011код и\u00a0настроим, кому придут сообщения гостей.';
+ const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1\u00a0адрес':num(amount)+'\u00a0'+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
+ $('#connect h2').textContent=ag?'Начнём с\u00a0первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с\u00a0одного\u00a0адреса?';
+ $('#recap').textContent=configured?[(ag?'Пилот для\u00a0агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+'. После пробного периода\u00a0— '+t.cost+' в\u00a0месяц':'Уточним адрес и\u00a0площадки для\u00a0отзывов. Подготовим QR\u2011код и\u00a0настроим, кому придут сообщения гостей.';
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
- info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
- $('#summary').textContent=configured?$('#recap').textContent:'Тариф и число адресов обсудим при подключении.';
+ info.textContent=ag?'Расчёт для\u00a0одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для\u00a0одного адреса сравните показатели по\u00a0неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
+ $('#summary').textContent=configured?$('#recap').textContent:'Тариф и\u00a0число адресов обсудим при\u00a0подключении.';
  $('#adjust').textContent=configured?'Изменить план':'Подобрать план';
 }
 $('#copyPlan').onclick=async()=>{
@@ -1214,16 +1214,16 @@ function quote(n,user=true,sliding=false){
  all('[data-tier]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.tier)===(n===1?1:n<=5?2:6)));
  $('#toLead').innerHTML='Подключить «'+t.name+'» '+link;
  const last=calc.querySelector('h3')?.textContent;
- calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(n>1&&n<=5?'В среднем '+t.unit+' за адрес. ':'')+t.details+'</p>';
+ calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(n>1&&n<=5?'В\u00a0среднем '+t.unit+' за\u00a0адрес. ':'')+t.details+'</p>';
  if(last&&last!==t.name&&!sliding)enter(calc);
- $('#limit').textContent='Введите от\u00a01 до\u00a01\u00a0000 адресов. Ползунок до '+num(hi)+'.';
+ $('#limit').textContent='Введите от\u00a01\u00a0до\u00a01\u00a0000\u00a0адресов. Ползунок до\u00a0'+num(hi)+'.';
  $('#cost .actions').hidden=false;recap()
 }
 function readCount(){
  if(!count.validity.valid||!count.value||!/^[0-9]+$/.test(count.value)){
   count.setAttribute('aria-invalid','true');
-  $('#limit').textContent='Введите целое число от\u00a01 до\u00a01\u00a0000.';
-  calc.innerHTML='<h3>Уточните число адресов</h3><p>Выберите готовый вариант или исправьте число.</p>';
+  $('#limit').textContent='Введите целое число от\u00a01\u00a0до\u00a01\u00a0000.';
+  calc.innerHTML='<h3>Уточните число адресов</h3><p>Выберите готовый вариант или\u00a0исправьте число.</p>';
   all('[data-tier]').forEach(el=>el.setAttribute('aria-pressed','false'));$('#cost .actions').hidden=true;all('[data-sign]').forEach(b=>b.disabled=false);all('[data-count]').forEach(b=>b.setAttribute('aria-pressed','false'));return;
  }
  quote(+count.value)
@@ -1509,10 +1509,9 @@ function streetSequence(scene){
  const cue=scene.querySelector('.scrollCue');
  const limited=Boolean(conn&&(conn.saveData||/2g/.test(conn.effectiveType)));
  let active=false,task=0,target=0,lastTime=0,pace=0,peakGap=0;
- // The narrow crop hides the approaching guest during the first half-second.
- // Rejoin the full-width timeline before the first pair turns towards the door.
- const opening=()=>narrow.matches?30/479:0;
- const sceneTime=t=>t+opening()*(1-smooth(t/.35));
+ // Cut in on the question. Frame 45 matches the poster in both crops.
+ const opening=45/479;
+ const sceneTime=t=>opening+(1-opening)*t;
  $('#streetTrial').onclick=keepSelection;
  hint.onclick=e=>{
   e.preventDefault();
@@ -1532,18 +1531,18 @@ function streetSequence(scene){
   return index
  }
  function captions(t){
-  stage.style.setProperty('--shot',clamp((t-opening())/(1-opening())).toFixed(4));
+  stage.style.setProperty('--shot',clamp((t-opening)/(1-opening)).toFixed(4));
   const ready=t>=.872||motion.matches;
   stage.style.setProperty('--final',ready?'1':'0');
   end.inert=!ready;hint.inert=ready;
   hint.style.visibility=ready?'hidden':'visible';
-  const line=ready?-1:t<.225?0:t<.476?1:2;
+  const line=ready?-1:t<.268?0:t<.476?1:2;
   priorCaption=cueAt(lines,priorCaption,line,6);
   const review=t<.365||t>=.855?-1:t<.487?0:t<.608?1:t<.73?2:3;
   priorReview=cueAt(voices,priorReview,review,12);
   examples.style.opacity=review<0?'0':'1';
   stage.style.setProperty('--lift',smooth((t-.80)/.13).toFixed(4));
-  cue.style.opacity=1-smooth((t-opening())/.105);
+  cue.style.opacity=1-smooth((t-opening)/.105);
   stage.style.setProperty('--room',smooth((t-.29)/.22)*(1-.23*smooth((t-.54)/.27)));
   stage.style.setProperty('--streetPan',smooth((t-.465)/.24)*(1-.85*smooth((t-.715)/.23)));
  }
@@ -1557,7 +1556,7 @@ function streetSequence(scene){
  nav.insertBefore(indicator.el,hint);nav.append(action);
  const player=bufferedPlayer(video,indicator);
  function updateStill(){
-  let i=target<.135?0:target<.344?1:target<.667?2:3;
+  let i=target<.185?0:target<.344?1:target<.667?2:3;
   while(i>0&&!cuts[i]?.naturalWidth)i--;
   if(i!==previous){
    cuts.forEach((p,j)=>{if(j)p.classList.toggle('current',j===i)});
@@ -1587,7 +1586,7 @@ function streetSequence(scene){
   player.load(root+'media/'+file,()=>{
    loaded=true;requested=-1;change()
   },()=>{
-   failed=true;loaded=false;readyToShow=false;replaying=false;
+   release();failed=true;loaded=false;readyToShow=false;replaying=false;
    scene.classList.remove('hd');change()
   },active?'auto':'low');
   updateAction()
@@ -1595,7 +1594,7 @@ function streetSequence(scene){
  // Reload the full field of view only if a cropped film turns landscape.
  narrow.addEventListener?.('change',()=>{
   if(!narrow.matches&&video.classList.contains('portraitCut')){
-   stopReplay();player.clear();loaded=readyToShow=false;lastTime=0;
+   release();stopReplay();player.clear();loaded=readyToShow=false;lastTime=0;
    scene.classList.remove('hd');loadFilm()
   }
  });
@@ -1616,13 +1615,35 @@ function streetSequence(scene){
    readyToShow=true;scene.classList.add('hd');updateAction()
   }
  }
- function render(){
+ // Let the hardware decoder advance adjacent frames during a forward gesture.
+ // Use exact seeks for reverse, large jumps and the final resting frame.
+ let tracking=false,canTrack=true;
+ function release(){
+  if(!tracking)return;
+  tracking=false;video.pause();video.playbackRate=1;requested=-1
+ }
+ function render(moving){
   if(motion.matches||!active)return;
   if(!readyToShow)updateStill();
-  if(!loaded||video.seeking||replaying)return;
-  // Only one seek in flight. Keep displaying the last decoded video frame,
-  // even when a wheel tick jumps across several keyframes.
+  if(!loaded||replaying)return;
   const frame=Math.round(target*479);
+  const error=target*479/60-video.currentTime;
+  const rate=pace*479/60;
+  if(readyToShow&&canTrack&&moving&&!document.hidden&&rate>.4&&rate<1.85&&
+     Math.abs(error)<.09&&error>-.018&&video.readyState>=2&&!video.seeking){
+   const desired=Math.max(.4,Math.min(1.85,rate+4*(error-.016)));
+   if(Math.abs(video.playbackRate-desired)>.065)video.playbackRate=desired;
+   if(!tracking){
+    tracking=true;
+    video.play().catch(()=>{
+     if(tracking&&video.paused){canTrack=false;release();change()}
+    })
+   }
+   return
+  }
+  release();
+  if(video.seeking)return;
+  if(moving&&pace>0&&error<0&&error>-.045)return;
   if(requested!==frame){
    try{video.currentTime=(frame+.25)/60;requested=frame}catch{return}
   }else present()
@@ -1636,14 +1657,14 @@ function streetSequence(scene){
   if(failed){loadFilm();return}
   if(replaying){stopReplay();return}
   if(!readyToShow)return;
-  replayY=scrollY;replaying=true;pace=0;video.currentTime=opening()*479/60;updateAction();
+  release();replayY=scrollY;replaying=true;pace=0;video.currentTime=opening*479/60;updateAction();
   video.play().catch(stopReplay);change()
  };
  video.addEventListener('ended',stopReplay);
  addEventListener('online',()=>{if(failed&&close)loadFilm()});
  addEventListener('scroll',()=>{if(replaying&&Math.abs(scrollY-replayY)>2)stopReplay()},{passive:true});
- addEventListener('pagehide',e=>{stopReplay();if(!e.persisted)player.clear()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReplay()});
+ addEventListener('pagehide',e=>{release();stopReplay();if(!e.persisted)player.clear()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){release();stopReplay()}else change()});
 
  function sync(now){
   task=0;
@@ -1652,7 +1673,7 @@ function streetSequence(scene){
   close=box.top<=innerHeight+margin&&box.bottom>=-margin;
   if(close&&!started)preload();
   if(box.bottom<=0||box.top>=innerHeight){
-   if(active){active=false;lastTime=0;topbar.classList.remove('cinema')}
+   if(active){release();active=false;lastTime=0;topbar.classList.remove('cinema')}
    return
   }
   active=true;
@@ -1674,13 +1695,16 @@ function streetSequence(scene){
   }else{
    if(pace*delta<0){pace=0;peakGap=0}
    peakGap=Math.max(gap,peakGap*Math.exp(-dt/1.2));
-   const limit=.26+9.5*peakGap*peakGap;
+   // Preserve the speed of the conversation and the approaching pedestrians.
+   // A deliberate long swipe can still traverse the scene without scroll locking.
+   const excess=Math.max(0,peakGap-.07);
+   const limit=.15+1.4*excess+3.8*excess*excess;
    const speed=Math.sign(delta)*Math.min(limit,18*gap);
    pace+=(speed-pace)*(1-Math.exp(-dt/.032));
    target=Math.abs(pace*dt)>=gap?goal:target+pace*dt
   }
   lastTime=now;
-  captions(target);render();updateAction();
+  captions(target);render(target!==goal);updateAction();
   if(target!==goal)change()
  }
  function change(){if(!task&&!motion.matches)task=requestAnimationFrame(sync)}
@@ -1688,7 +1712,7 @@ function streetSequence(scene){
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
   if(motion.matches){
-   lastTime=0;stopReplay();player.clear();started=warming=false;loaded=false;readyToShow=false;
+   lastTime=0;release();stopReplay();player.clear();started=warming=false;loaded=false;readyToShow=false;
    failed=false;action.hidden=true;
    stage.style.setProperty('--inset','0%');
    scene.classList.remove('hd');topbar.classList.remove('cinema');

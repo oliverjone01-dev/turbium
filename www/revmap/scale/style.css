@@ -2123,3 +2123,36 @@ h2{letter-spacing:-.048em;line-height:1.04}
  .bar .small{max-width:43vw}
 }
 
+
+/* Unbroken titles, translated controls and long report values. */
+body{overflow-wrap:anywhere}
+.jump{max-width:100%;left:0}
+.bar nav,.bar nav a,.bar .small,.demoHead>*,.netMetric,.netMetric>*,.proofNumber>*,.num>*,.weekly span,.platformProof li{min-width:0}
+.bar .small{max-width:100%;white-space:normal}
+#bandReadout .weekly{flex:0 1 auto;max-width:60%}
+#report .weekly small,#network .netMetric>span,#netPeriod,#cases .caseResult strong,.priceLine b,.platformProof li{white-space:normal}
+#industry [data-place],.partners .choose a{white-space:normal;flex-shrink:0;max-width:100%}
+#places #industry,.partners .choose{flex-wrap:wrap}
+:is(button,summary,select){overflow-wrap:anywhere}
+.thread article>span,.num button,#network #replayNet{height:auto;min-height:2.5rem;align-self:start;border-radius:999px}
+.thread article>span{grid-template-columns:minmax(0,1fr)}
+#network #replayNet,.num button{align-self:center;min-height:44px}
+#network #replayNet{aspect-ratio:1}
+#cases summary small,#platforms span,#compactStats :is(dt,dd),#measure,#clockCaption{overflow-wrap:anywhere;white-space:normal}
+
+
+#how .situation h2{overflow-wrap:anywhere}
+@media (max-width:700px){
+ .bar .small{max-width:43vw}
+ :where(a,button):not([hidden]){min-inline-size:44px}
+}
+
+
+/* Keep the case result intact while its explanation can reflow. */
+.proofNumber strong{flex:none;max-width:100%;width:max-content}
+.proofNumber span{min-width:0}
+.bar .small{min-width:var(--tap)}
+.intro .actions{flex-wrap:wrap}
+.intro .actions .overview{white-space:normal;max-width:100%}
+.intro .actions .overview span{flex:none}
+
