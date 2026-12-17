@@ -12,7 +12,7 @@
 <script type="application/json" id="context">{"data": ["cafe", "Кафе", "Отзывы гостей кафе по QR-коду", "От одного гостя<br>до всей сети", "Гость сканирует код на столе и оценивает визит. При 1–3 звёздах открывается форма связи с директором, при 4–5 — выбор площадки для отзыва. Вы видите результаты по каждому адресу и сотруднику.", "Кафе «Линия»", "кафе", "Стол 7", "Стол 3", "Ждали завтрак полчаса.", "Кофе принесли холодным.", "В сообщениях трижды упомянули долгое ожидание завтрака.", "Гости хвалят бариста. В одном сообщении пожаловались на остывший кофе.", "В двух сообщениях попросили добавить места у окна.", "Два гостя попросили добавить безлактозное молоко.", "На каком этапе утром скапливаются заказы?", "Сколько времени проходит от приготовления кофе до подачи?", "В какие часы заняты все места у окна?", "Как часто гости спрашивают безлактозное молоко?", "Когда предложить гостю оставить отзыв?", "Положите карточку рядом со счётом. Пока гость ждёт расчёта, он может описать визит. Отдельный код для каждого адреса поможет понять, в каком кафе нужно проверить время подачи.", "Обсудите подачу с утренней сменой", "Сверьте время заказа и выдачи завтраков на двух кухнях.", "завтраки", "Сравните филиалы или откройте сводку для клиента. Выберите неделю отчёта."], "slugs": ["cafe", "salon", "clinic", "service", "hotel"], "industry": true, "index": 0, "root": "../", "film": true, "channel": "cf7", "end": "industry0"}</script>
 <link rel="icon" href="../../assets/favicon.svg"><link rel="preload" href="../../assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../media/city-preview.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="../style.css?v=68"><script defer src="../main.js?v=68"></script>
+<link rel="stylesheet" href="../style.css?v=69"><script defer src="../main.js?v=69"></script>
 <script defer src="../city.js?v=55"></script>
 </head>
 <body id="start" data-industry="0">
@@ -100,12 +100,12 @@
 <div class="actions"><a class="btn acid" href="#price" id="fromReport">Рассчитать стоимость <i class="arr"></i></a><button class="link" id="exportWeek">Сохранить отчёт</button><a class="link" href="#network">Карта сети</a><button class="link" id="tryOther">Повторить демо</button></div>
 </div></section>
 <section id="places" class="wrap pad">
-<div class="spread"><div><div class="type">REVMAP в пяти отраслях</div><h2>Где предложить<br>оставить отзыв?</h2></div><p class="sideText">Выберите свой бизнес. Отсканируйте QR-код или нажмите на табличку, чтобы пройти демо от лица клиента.</p></div>
+<div class="spread"><div><div class="type">REVMAP в пяти отраслях</div><h2>Где разместить<br>QR-код?</h2></div><p class="sideText">Выберите отрасль. Нажмите на табличку или отсканируйте код, чтобы оценить визит как клиент.</p></div>
 <div id="industry" role="group" aria-label="Выберите отрасль"></div>
 <div class="gallery">
  <button id="shots" type="button" aria-label="Открыть демонстрацию"></button>
  <div class="caption">
-  <div class="galleryBar"><span id="counter"></span><button class="circle" data-dir="-1" aria-label="Предыдущий пример">←</button><button class="circle" data-dir="1" aria-label="Следующий пример">→</button></div>
+  <div class="galleryBar"><span id="counter"></span><button class="circle" data-dir="-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><button class="circle" data-dir="1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div>
   <div id="sceneText" aria-live="polite"></div>
   <div class="galleryActions"><button id="sample" class="btn light">Открыть демо <i class="arr"></i></button>
   <button type="button" id="sceneControl"><i class="play"></i><span>Видео</span><small>30 с</small></button></div>
@@ -146,7 +146,7 @@
 <section id="street" aria-labelledby="streetTitle">
  <div class="streetStage">
   <div class="quarter">
-   <img class="door" loading="lazy" decoding="async" src="../media/corner66-open.webp" width="1280" height="720" alt="Гости встречаются у входа в кафе">
+   <picture class="opening"><source media="(max-aspect-ratio:1/1)" srcset="../media/street69-open.webp"><img class="door" loading="lazy" decoding="async" src="../media/corner66-open.webp" width="1280" height="720" alt="Гости встречаются у входа в кафе"></picture>
    <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
    <div class="reviews" aria-hidden="true">
     <div class="voice"><img loading="lazy" src="../media/pin.svg" alt=""><span>«За сырниками теперь сюда»</span></div>
