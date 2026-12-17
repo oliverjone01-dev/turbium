@@ -2030,3 +2030,96 @@ h2{letter-spacing:-.048em;line-height:1.04}
  #modal #modalTitle{margin-top:.15em}
  #modalTitle .period{display:block;color:var(--muted);font-size:.58em;font-weight:520;letter-spacing:-.02em;line-height:1.3;margin-top:.4em;white-space:nowrap}
 }
+
+/* Interaction geometry follows the label at desktop and the finger on touch. */
+:root{--tap:44px;--tap-gap:8px}
+.bar .small,.bar>a:first-child,footer>a:first-child{min-height:var(--tap);display:inline-flex;align-items:center}
+#leadForm .contactField input:not([type=checkbox]){min-height:48px;line-height:1.35;scroll-margin-block:calc(var(--top) + 1rem) 20svh}
+#leadForm .contactField,#leadForm .contactField label{display:block;min-width:0}
+#leadForm .contactField label{color:#d8dacd}
+#leadForm .contactField input::placeholder{opacity:1;color:#b1b5ab}
+#leadForm .inputError{line-height:1.4}
+#leadForm .consent{line-height:1.4}
+#leadForm .consent+.inputError{grid-column:1/-1;margin-top:-.6rem}
+#sendLead[disabled]{cursor:wait}
+#sendLead[aria-busy=true]{opacity:.85}
+#report .depth button{min-width:var(--tap)}
+#report #week{background-color:var(--ink);color:var(--paper)}
+#price button[data-sign]:disabled{opacity:.57}
+#stage,#focusRows,#scope,#recap,#decision,.inputError,.clientReport,.sheetRow,.demoRight{overflow-wrap:anywhere;min-width:0}
+#connect h2,#stage h2,.thread h3,.situation h2{ text-wrap:balance }
+:is(.intro,.situation,.thread,#connect,.caption,.spread,#stage) p{text-wrap:pretty}
+#stage blockquote{white-space:pre-line}
+#industry [data-place],.partners .choose a{min-width:var(--tap);min-height:var(--tap);justify-content:center;align-items:center;display:inline-flex;white-space:nowrap}
+@media(max-width:700px){
+ .partners .choose,#places #industry{
+  display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;gap:var(--tap-gap);
+  margin-inline:-4px;max-width:510px
+ }
+ .partners .choose a,#industry [data-place]{
+  font-size:clamp(13px,3.98vw,18px);font-weight:550;letter-spacing:-.03em;line-height:1.25
+ }
+ #report .depth{gap:var(--tap-gap)}
+ .partners>span{display:block;margin-bottom:3px}
+ #request .planActions{flex-wrap:wrap}
+}
+@media(max-width:359px){
+ .partners .choose a,#industry [data-place]{font-size:clamp(12.5px,4vw,14px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .choose a,.depth button,#industry button,.galleryBar .circle{transition:color .16s ease,background-color .16s ease,border-color .16s ease,scale .14s var(--out)}
+ .choose a:active,#industry [data-place]:active,.depth button:active{scale:.96;color:var(--ink)}
+ #report .depth button:active{color:var(--lime)}
+}
+@media(prefers-reduced-motion:reduce){
+ .previewCity,.town .fullCity,.town .signal,.depth button,.btn,.bar,.demoRight,.grade,.grade b{transition:none!important;animation:none!important}
+}
+/* Do not show actors without their setting. */
+.town:not(.painted) :is(canvas,.grade),.town:not(.painted) #cityPause{visibility:hidden}
+.town:not(.painted) .crest{visibility:hidden}
+.town.noArt .target{background:var(--ink);color:var(--paper)}
+.town.noArt .target .hint{display:block}
+.photo{background-color:#242720}
+.photoNav span,.photoNav button,.addresses{color:white;text-shadow:0 1px 5px #000b}
+.photo:not(.qrOnly):before{background:linear-gradient(130deg,#10130fff 0%,#10130f9c 16%,transparent 42%),linear-gradient(transparent 72%,#10130fa3)}
+#shots.shotMissing{background:#242720;color:var(--paper);text-align:right;padding-inline:12%;font-weight:520}
+#shots.shotMissing:before{display:none}
+@media(max-width:700px){#shots.shotMissing{text-align:center}}
+#places #shots.pending img{opacity:.63}
+.imgUnavailable{font-size:1rem;color:var(--muted)}
+.mediaWord{font-weight:750;letter-spacing:-.04em}
+#leadForm[aria-busy=true] input{cursor:wait}
+
+/* Dedicated editorial crop, separate from the wide city scene. */
+@media(min-width:961px){
+ body:not([data-industry="0"]) .hero:after,body:not([data-industry="0"]) .hero:before,body:not([data-industry="0"]) .town:after{display:none}
+ body:not([data-industry="0"]) .hero .town{
+   --inset:clamp(16px,1.65vw,34px);width:calc(var(--content)*.50);
+   left:50%;right:auto;transform:none;top:calc(var(--top) + .75vw);bottom:clamp(26px,3vw,60px);height:auto
+ }
+ body:not([data-industry="0"]) .hero .town img{
+   mask-image:none;translate:none;object-position:66% center;height:calc(100% - 78px);width:100%;object-fit:cover
+ }
+ body:not([data-industry="0"]) .hero .town .signal{
+  left:var(--inset);bottom:0;transform:none;max-width:calc(100% - var(--inset)*2);width:clamp(330px,28vw,460px)
+ }
+ body:not([data-industry="0"]) .hero .town .target{left:var(--inset);top:var(--inset);transform:none;min-width:0}
+ body:not([data-industry="0"]) .hero .intro h1{font-size:min(4.84vw,87px)}
+ body:not([data-industry="0"]) .hero .intro p{max-width:calc(var(--content)*.44)}
+}
+@media(min-width:961px) and (max-width:1180px){
+ body:not([data-industry="0"]) .hero .town img{object-position:73% center}
+}
+.town.noArt img,.photo.noArt img{visibility:hidden}
+.town.noArt .target{height:auto;min-width:46px;min-height:46px;border-radius:48px}
+.town.noArt .launchFilm{animation:none}
+.town.noArt .target .hint{bottom:calc(100% + 10px)}
+:where(.thread article>div,.analysis>div,#graphHead>*,#bandReadout>*,.weekly span,.platformProof li,.contactField,.sheetRow>span,#stage .destinations>*,.demoHead>*,.photoNav>*,#visitMetrics>div){min-width:0;overflow-wrap:anywhere}
+#week{font-variant-numeric:tabular-nums}
+#netPeriod,.sheetHead>span{white-space:nowrap}
+#report .weekly small{white-space:nowrap}
+@media(max-width:359px){
+ #stage h2{font-size:clamp(30px,9.45vw,34px);line-height:1.09}
+ .bar .small{max-width:43vw}
+}
+
