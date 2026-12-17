@@ -1755,3 +1755,55 @@ header.cinema:not(.open):not(:focus-within){transform:translateY(-105%)}
 @media(min-aspect-ratio:2/1){
  .quarter .door,.quarter video{object-position:50% calc(20% + var(--shot) * 46%)}
 }
+
+
+/* One mark for loading a film or preparing the scroll sequence. */
+.filmLoad,.filmPanel,.streetAgain,.filmResume{display:flex;align-items:center;justify-content:center}
+.filmLoad[hidden],.filmPanel[hidden],.streetAgain[hidden],.filmResume[hidden]{display:none}
+.filmPin{color:var(--lime);width:1.55em;height:1.88em;overflow:visible}
+.filmPin path{fill:currentColor;transform-box:fill-box;transform-origin:center;animation:pinGather 2s cubic-bezier(.45,0,.3,1) infinite}
+.filmPin path:nth-child(1){--x:-12%;--y:-14%}
+.filmPin path:nth-child(2){--x:12%;--y:-14%;animation-delay:.11s}
+.filmPin path:nth-child(4){--x:22%;--y:6%;animation-delay:.22s}
+.filmPin path:nth-child(5){--x:0%;--y:15%;animation-delay:.33s}
+.filmPin path:nth-child(3){--x:-22%;--y:6%;animation-delay:.44s}
+@keyframes pinGather{0%,56%,100%{opacity:1;transform:translate(0,0)}24%{opacity:.42;transform:translate(var(--x),var(--y))}}
+.filmPct{font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#f8f7f4}
+.streetNav .filmLoad{position:absolute;left:50%;transform:translateX(-50%);gap:.64em;line-height:1;height:42px;padding:0 15px;background:#121410d9;border-radius:32px;font-size:14px;min-width:88px}
+.streetNav .filmPct{text-align:right;min-width:2.4em}
+.streetAgain,.filmResume{color:var(--ink);background:var(--lime);border-radius:3rem;padding:.75em 1.25em;gap:.72em;min-height:44px;font-weight:560;font-size:clamp(14px,1vw,18px)}
+.streetAgain{position:absolute;right:0;top:0}
+.streetAgain:before{content:"";border-block:.4em solid transparent;border-left:.62em solid currentColor}
+.streetAgain:hover,.filmResume:hover{background:white}
+#street.filmRetry .streetAgain{left:0;right:auto}
+#street.filmRetry .streetNav small{visibility:hidden}
+#street.filmReplay .streetHint{visibility:hidden!important}
+#street.filmRetry .scrollCue,#street.filmReplay .scrollCue{display:none}
+#street.filmReplay .streetAgain:before{border:0;width:.7em;height:.7em;background:currentColor}
+.filmPanel{position:absolute;inset:0;background:#131510;flex-direction:column;z-index:1;isolation:isolate;color:#fff}
+#overview .filmPanel{position:relative;grid-area:1/1}
+.overviewPicture{display:grid;position:relative}
+.overviewPicture>video{grid-area:1/1}
+.filmPanel .filmLoad{flex-direction:column;gap:22px;position:relative;min-width:144px;font-size:16px}
+.filmPanel .filmPin{width:clamp(46px,6.6vw,92px);height:auto}
+.filmPanel .filmLoad:after{content:"";width:100%;height:2px;background:linear-gradient(90deg,var(--lime) var(--download),#ffffff36 var(--download))}
+#movie #skip,#movie .quality{z-index:3}
+@media(max-width:640px){
+ .streetNav .filmLoad{font-size:12px;min-width:0;height:35px;padding:0 11px;gap:.5em;left:auto;right:0;transform:none}
+ .streetNav:has(.filmLoad:not([hidden])) .streetHint{margin-right:97px}
+ .streetAgain{font-size:13px;top:-3px}
+ #street.filmReplay .streetAgain{min-height:36px}
+}
+@media(max-width:390px){
+ .streetNav:has(.filmLoad:not([hidden])){gap:4px}
+ .streetNav:has(.filmLoad:not([hidden])) .streetHint{margin-right:86px}
+ .streetNav:has(.filmLoad:not([hidden])) .streetHint svg{display:none}
+ .streetNav small{font-size:12px}
+ .streetAgain{padding-inline:1em}
+}
+@media(max-height:500px){
+ .filmPanel .filmLoad{gap:10px;font-size:14px}
+ .filmPanel .filmPin{width:36px}
+}
+@media(prefers-reduced-motion:reduce){.filmPin path{animation:none}}
+

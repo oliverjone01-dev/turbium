@@ -367,7 +367,206 @@ stage.onclick=e=>{
 };
 $('[data-reset]').onclick=()=>{records.forEach(a=>a.length=0);drafts.fill(null);week.value='0';branch=selected;clearFilters();order.value='rate';report();startCafe(selected,true)};
 $('#tryOther').onclick=()=>{drafts[selected]=null;startCafe(selected,true);go('#demo')};
-let closing=false,filmTimer,preferredQuality;
+// Store the original MP4 bytes, not a low-resolution preview. The previous
+// 900p edition used keyframe ranges; keep those keys for returning visitors.
+const filmSizes={"corner65.mp4":6797552,"corner66.mp4":9852230,"film1-lite.mp4":299135,"film1.mp4":2977853,"film2-lite.mp4":124506,"film2.mp4":1413192,"film3-lite.mp4":190884,"film3.mp4":2202994,"film4-lite.mp4":391741,"film4.mp4":3704526,"mira-lite.mp4":3827258,"mira.mp4":11374676,"overview-lite.mp4":2755185,"overview-mobile-lite.mp4":2394207,"overview-mobile.mp4":6945738,"overview.mp4":7667505,"sadovaya-lite.mp4":3827458,"sadovaya.mp4":11373648,"story1-mobile.mp4":1891100,"story1.mp4":1715823,"story2-mobile.mp4":1524123,"story2.mp4":1328114,"story3-mobile.mp4":1734464,"story3.mp4":1472708,"story4-mobile.mp4":2090366,"story4.mp4":1911324};
+const oldEdges=[0,123226,383461,749558,1072814,1422204,1806948,2226546,2714783,3181271,3663097,4146098,4641813,5110355,5561508,6002479,6424787,6797552];
+let filmStore,foreground;
+async function requestFilm(src,signal,progress,priority){
+ if(priority!=='high')return bufferedFile(src,signal,progress,priority);
+ let release;
+ const pending=foreground=new Promise(resolve=>{release=resolve});
+ try{return await bufferedFile(src,signal,progress,priority)}
+ finally{
+  if(foreground===pending)foreground=null;
+  release()
+ }
+}
+function openFilmStore(){
+ if(filmStore)return filmStore;
+ filmStore=new Promise(resolve=>{
+  let expired=false;
+  const done=val=>{clearTimeout(timer);expired=true;resolve(val)};
+  const timer=setTimeout(()=>done(null),600);
+  try{
+   const req=indexedDB.open('revmap-corner-65',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('parts');
+   req.onerror=req.onblocked=()=>done(null);
+   req.onsuccess=()=>{
+    const db=req.result;
+    if(expired){db.close();return}
+    db.onversionchange=()=>{db.close();filmStore=null};
+    done(db)
+   }
+  }catch{done(null)}
+ });
+ return filmStore
+}
+async function bufferedFile(src,signal,progress,priority='auto'){
+ const file=new URL(src,document.baseURI);
+ const name=file.pathname.split('/').pop(),size=filmSizes[name];
+ if(!size)throw new Error('Unlisted video');
+ const count=Math.ceil(size/786432);
+ const edges=name==='corner65.mp4'?oldEdges:Array.from({length:count+1},(_,i)=>Math.floor(i*size/count));
+ const parts=Array(edges.length-1).fill(null),offsets=parts.map(()=>0);
+ const key=i=>file.href+'?part='+i;
+ const db=await openFilmStore();
+ const check=()=>{if(signal.aborted)throw new DOMException('Closed','AbortError')};
+ let last=0;
+ function report(){
+  const p=Math.min(99,Math.floor(offsets.reduce((a,b)=>a+b,0)*100/size));
+  if(p>last&&!signal.aborted){last=p;progress(p)}
+ }
+ function accept(i,bytes,persist){
+  if(parts[i]||bytes?.byteLength!==edges[i+1]-edges[i])return;
+  parts[i]=bytes;offsets[i]=bytes.byteLength;
+  if(db&&persist)try{
+   db.transaction('parts','readwrite').objectStore('parts').put(bytes,key(i))
+  }catch{}
+ }
+ check();
+ if(db)await Promise.all(parts.map((_,i)=>new Promise(resolve=>{
+  try{
+   const r=db.transaction('parts').objectStore('parts').get(key(i));
+   r.onsuccess=()=>{accept(i,r.result,false);resolve()};
+   r.onerror=()=>resolve()
+  }catch{resolve()}
+ })));
+ check();report();
+ const missing=parts.map((_,i)=>i).filter(i=>!parts[i]);
+ async function get(i){
+  // Let a film opened by the visitor finish before queuing more background ranges.
+  while(priority!=='high'&&foreground&&!signal.aborted)await foreground;
+  check();
+  const a=edges[i],b=edges[i+1],ctl=new AbortController();
+  const stop=()=>ctl.abort();
+  signal.addEventListener('abort',stop,{once:true});
+  let timer;
+  function refresh(){clearTimeout(timer);timer=setTimeout(stop,18000)}
+  refresh();
+  try{
+   const r=await fetch(file,{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ctl.signal,priority,cache:'no-store'});
+   const whole=r.status===200;
+   if(!whole&&(r.status!==206||r.headers.get('content-range')!=='bytes '+a+'-'+(b-1)+'/'+size))throw Error('Video range');
+   let bytes;
+   if(r.body?.getReader){
+    const reader=r.body.getReader(),data=new Uint8Array(whole?size:b-a);
+    let at=0;
+    for(;;){
+     const {value,done}=await reader.read();
+     if(done)break;
+     refresh();data.set(value,at);at+=value.length;
+     if(whole)offsets.forEach((v,j)=>{if(!parts[j])offsets[j]=Math.max(0,Math.min(at,edges[j+1])-edges[j])});
+     else offsets[i]=at;
+     report()
+    }
+    if(at!==data.length)throw Error('Short video');
+    bytes=data.buffer
+   }else bytes=await r.arrayBuffer();
+   check();
+   if(bytes.byteLength!==(whole?size:b-a))throw Error('Unexpected size');
+   if(whole)parts.forEach((p,j)=>{if(!p)accept(j,bytes.slice(edges[j],edges[j+1]),true)});
+   else accept(i,bytes,true);
+   report()
+  }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
+ }
+ async function next(i){
+  if(parts[i])return;
+  try{await get(i)}catch(e){
+   check();if(navigator.onLine===false)throw e;
+   await new Promise(r=>setTimeout(r,500));await get(i)
+  }
+ }
+ // Probe once so servers ignoring Range send only one full response.
+ if(missing.length)await next(missing.shift());
+ async function worker(){while(missing.length)await next(missing.shift())}
+ await Promise.all([worker(),worker(),worker()]);
+ check();
+ if(parts.includes(null))throw Error('Incomplete video');
+ return new Blob(parts,{type:'video/mp4'})
+}
+
+function filmIndicator(){
+ const el=document.createElement('span');
+ el.className='filmLoad';el.hidden=true;
+ el.innerHTML='<svg class="filmPin" aria-hidden="true" viewBox="0 0 190 230"><path fill-rule="evenodd" fill="#101412" d="M8 56 Q32 9 84 1 L60 48Z"/><path fill-rule="evenodd" fill="#101412" d="M106 1 Q157 9 182 56 L129 48Z"/><path fill-rule="evenodd" fill="#101412" d="M1.6 77 L38.5 113 L30 165 Q-7 129 1.6 77Z"/><path fill-rule="evenodd" fill="#101412" d="M188.4 77 L151.5 113 L160 165 Q197 129 188.4 77Z"/><path fill-rule="evenodd" fill="#101412" d="M44 179 L95 153 L146 179 L95 230Z"/></svg><span class="filmPct" aria-hidden="true"></span>';
+ el.setAttribute('role','progressbar');
+ el.setAttribute('aria-label','Загрузка видео');
+ const count=el.querySelector('.filmPct');
+ function set(n){
+  el.hidden=false;count.textContent=n+'%';
+  el.setAttribute('aria-valuenow',n);
+  el.style.setProperty('--download',n+'%')
+ }
+ return {el,set,hide(){el.hidden=true}}
+}
+
+// One URL per player. Drop network activity and release the old Blob when
+// the viewer closes the player or chooses another resolution.
+function bufferedPlayer(v,indicator){
+ let active,url;
+ function clear(){
+  active?.abort();active=null;
+  v.onloadeddata=v.onerror=null;
+  v.pause();v.removeAttribute('src');v.load();
+  if(url){URL.revokeObjectURL(url);url=null}
+  indicator.hide()
+ }
+ async function load(src,onReady,onFail,priority){
+  clear();
+  const job=active=new AbortController();
+  indicator.set(0);
+  function failed(){
+   if(active!==job)return;
+   clear();onFail()
+  }
+  try{
+   const file=await requestFilm(src,job.signal,indicator.set,priority);
+   if(active!==job)return;
+   v.onloadeddata=()=>{
+    if(active!==job)return;
+    v.onloadeddata=null;indicator.hide();onReady()
+   };
+   v.onerror=failed;
+   v.preload='auto';v.muted=true;
+   url=URL.createObjectURL(file);v.src=url;v.load()
+  }catch{failed()}
+ }
+ return {load,clear}
+}
+
+function modalFilm(container,v){
+ const indicator=filmIndicator(),loader=bufferedPlayer(v,indicator);
+ const panel=document.createElement('div'),action=document.createElement('button');
+ panel.className='filmPanel';action.type='button';action.className='filmResume';
+ panel.hidden=true;panel.append(indicator.el,action);container.append(panel);
+ function offer(label,run){
+  if(!container.open)return;
+  indicator.hide();panel.hidden=false;action.hidden=false;
+  action.textContent=label;action.onclick=run
+ }
+ function open(file,onPlay){
+  panel.hidden=false;action.hidden=true;action.onclick=null;
+  v.controls=false;
+  function playReady(){
+   if(!container.open)return;
+   const source=v.src;
+   v.play().then(()=>{
+    if(v.src!==source||!container.open)return;
+    panel.hidden=true;onPlay()
+   }).catch(err=>{
+    if(v.src===source&&container.open&&err.name!=='AbortError')offer('Смотреть видео',playReady)
+   })
+  }
+  loader.load(file,playReady,()=>offer('Загрузить ещё раз',()=>open(file,onPlay)),'high')
+ }
+ function clear(){panel.hidden=true;action.onclick=null;loader.clear()}
+ return {open,clear}
+}
+const airPlayer=modalFilm(film,video);
+
+
+let closing=false,preferredQuality;
 function finishFlight(){
  if(!film.open||closing)return;
  if(motion.matches||!film.animate){endFilm();return}
@@ -378,7 +577,7 @@ function finishFlight(){
  fade.onfinish=endFilm;
 }
 function endFilm(){
- if(!film.open)return;clearTimeout(filmTimer);const q=film.querySelector('.quality');if(q)q.onclick=null;video.pause();film.close();video.removeAttribute("src");video.load();closing=false;[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage);const heading=stage.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})
+ if(!film.open)return;const q=film.querySelector('.quality');if(q)q.onclick=null;airPlayer.clear();film.close();closing=false;[...film.getAnimations(),...video.getAnimations()].forEach(a=>a.cancel());go('#demo',true);enter(stage);const heading=stage.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})
 }
 function heroSelect(i){
  const direct=i;if(i>(sector?0:1))i=0;
@@ -396,78 +595,31 @@ function play(i,explicit=false){
  if(explicit&&i>1)i=0;startCafe(i);const net=navigator.connection;
  const slow=net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<2);
  if((i>(sector?0:1)&&!explicit)||(!explicit&&(motion.matches||slow))||!route.film){go('#demo');return}
- video.style.setProperty('--x',sector?'65%':'50%');let lite=sector?(slow||mobile.matches||(net&&net.downlink<8)):!!(net&&(net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<6));
+ let lite=!!net?.saveData;
+ if(preferredQuality)lite=preferredQuality===720;
  film.classList.toggle('cafeFlight',!sector);
+ video.style.setProperty('--x',sector?'65%':'50%');
  const detail=film.querySelector('.flightInfo');
  if(detail)detail.textContent=doc[5]+' · '+cafes[i];
- film.style.setProperty('--elapsed','0%');
- const quality=film.querySelector('.quality'),status=film.querySelector('#airState');
- if(quality&&preferredQuality)lite=preferredQuality===720;
- const source=()=>root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4'+(sector?'':'?v=58');
- const markQuality=()=>{
-    if(!quality)return;
-    for(const button of quality.children)button.setAttribute('aria-pressed',Number(button.dataset.quality)===(lite?720:1080));
-    status.textContent='Загрузка видео…';status.hidden=false;
- };
- markQuality();
- video.preload='auto';video.src=source();
- film.showModal();
- if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
- let last=0,stalled=performance.now();
- // Buffer the short flight before moving the camera. Mobile browsers
- // can limit preload, so never wait indefinitely for a progress event.
- let buffering=false,loaded=0,progressAt=0,bufferStart=0;
- function beginFlight(){
-   buffering=false;
-   video.play().catch(e=>{if(e.name!=='AbortError'&&film.open)endFilm()});
- }
- function prepareFlight(){
-   if(sector){beginFlight();return}
-   buffering=true;loaded=0;bufferStart=progressAt=performance.now();
- }
- function restart(useLite){
-   lite=useLite;last=0;stalled=performance.now();
-   film.style.setProperty('--elapsed','0%');markQuality();
-   video.src=source();prepareFlight()
+ const quality=film.querySelector('.quality');
+ function start(){
+  film.style.setProperty('--elapsed','0%');
+  if(quality)for(const button of quality.children)button.setAttribute('aria-pressed',Number(button.dataset.quality)===(lite?720:1080));
+  const file=root+'media/'+(sector?'film'+sector:(i?'mira':'sadovaya'))+(lite?'-lite':'')+'.mp4'+(sector?'':'?v=58');
+  airPlayer.open(file,()=>{})
  }
  if(quality)quality.onclick=e=>{
-   const value=Number(e.target.dataset.quality);
-   if(!value||closing)return;
-   preferredQuality=value;
-   if(lite!==(value===720))restart(value===720);
+  const value=Number(e.target.dataset.quality);
+  if(!value||closing)return;
+  preferredQuality=value;
+  if(lite!==(value===720)){lite=value===720;start()}
  };
- function watch(){if(!film.open||closing)return;
- if(document.hidden)stalled=performance.now();
- if(video.currentTime>last){last=video.currentTime;stalled=performance.now()}
- const wait=performance.now()-stalled;
- if(buffering){
-   const now=performance.now(),buf=video.buffered;
-   const end=buf.length?buf.end(0):0;
-   if(end>loaded){loaded=end;progressAt=now}
-   const part=video.duration?end/video.duration:0;
-   // Start as soon as our measured download rate covers the rest of this flight
-   // with a safety margin, even when canplaythrough fires too optimistically.
-   const rate=end/Math.max(.35,(now-bufferStart)/1000);
-   const sustainable=video.readyState>=3 && end>=1.15 && part+rate*.74>=1.04;
-   if(sustainable)beginFlight();
-   else if(!preferredQuality&&!lite&&wait>3100&&part<.3)restart(true);
-   else if(part>=.995||now-progressAt>2400||wait>18000)beginFlight()
- }
- if(status){
-   status.hidden=last>0&&wait<500;
-   if(!status.hidden&&wait>500){
-     const buf=video.buffered,duration=video.duration;
-     const percent=buf.length&&duration?Math.min(100,Math.round(buf.end(buf.length-1)*100/duration)):0;
-     const hint='Загрузка видео'+(percent?' · '+percent+'%':'…');
-     if(status.textContent!==hint)status.textContent=hint
-   }
- }
- if(wait>(preferredQuality||explicit?90000:8500)){endFilm();return}
- filmTimer=setTimeout(watch,buffering?100:250)}
- prepareFlight();watch();
+ film.showModal();start();
+ if(!motion.matches)film.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
+
  function pan(){if(!film.open||closing)return;if(video.duration)film.style.setProperty('--elapsed',100*video.currentTime/video.duration+'%');if(!sector&&matchMedia('(max-aspect-ratio: 16/9)').matches){const f=Math.min(1,Math.max(0,(video.currentTime-3.25)/2.35));video.style.setProperty('--x',(50+12*f*f*(3-2*f))+'%')}requestAnimationFrame(pan)}pan();
 }
-video.onended=finishFlight;video.onerror=$('#skip').onclick=endFilm;
+video.onended=finishFlight;$('#skip').onclick=endFilm;
 film.oncancel=e=>{e.preventDefault();endFilm()};
 function openGuest(example=false){
  const i=selected;
@@ -964,7 +1116,9 @@ send.disabled=false;
 
 // The stand is a stable scan target. Playback only begins on a deliberate press.
 const overview=$('#overview'),movie=overview.querySelector('video'),state=$('#watchState');
-const lowData=()=>frugal||Boolean(conn&&(conn.saveData||conn.downlink<3||/2g|3g/.test(conn.effectiveType)));
+const picture=document.createElement('div');
+picture.className='overviewPicture';movie.before(picture);picture.append(movie);
+const overviewPlayer=modalFilm(overview,movie);picture.append(overview.querySelector('.filmPanel'));
 const titles=['Кафе','Салон','Клиника','Автосервис','Отель'];
 const transcripts=[
  $('#storyTranscript').textContent,
@@ -979,7 +1133,7 @@ function overviewFilm(i,context=false){
  watchPlace=i;fromGallery=context;
  const portrait=matchMedia('(orientation: portrait)').matches;
  const asset=i?'story'+i:'overview';
- const src=root+'media/'+asset+(portrait?'-mobile':'')+(!i&&lowData()?'-lite':'')+'.mp4?v=56';
+ const src=root+'media/'+asset+(portrait?'-mobile':'')+(!i&&conn?.saveData?'-lite':'')+'.mp4?v=56';
  const title=titles[i]+' · REVMAP за 30 секунд';
  $('#storyTranscript').textContent=transcripts[i];
  overview.setAttribute('aria-label',title);
@@ -987,8 +1141,7 @@ function overviewFilm(i,context=false){
  movie.setAttribute('aria-label',title);
  $('#watchDemo').innerHTML='Открыть демо '+link;
  overview.showModal();state.textContent='Загружаем…';
- movie.src=src;
- movie.play().catch(err=>{if(overview.open&&err.name!=='AbortError'&&!movie.error)state.textContent='Нажмите ▶'});
+ overviewPlayer.open(src,()=>{movie.controls=true});
 }
 $('[data-overview]').onclick=()=>overviewFilm(0);
 $('#sceneControl').onclick=()=>overviewFilm(place,true);
@@ -997,7 +1150,7 @@ movie.onwaiting=()=>state.textContent='Загружаем…';
 movie.onerror=()=>{if(overview.open)state.textContent='Видео недоступно'};
 movie.onended=()=>state.textContent='Попробуйте сами';
 $('#endOverview').onclick=()=>overview.close();
-overview.onclose=()=>{movie.pause();movie.removeAttribute('src');movie.load()};
+overview.onclose=overviewPlayer.clear;
 $('#watchDemo').onclick=()=>{
  overview.close();
  if(fromGallery)sample();else if(watchPlace===sector||!watchPlace)openGuest();else visitExample(watchPlace)
@@ -1027,175 +1180,7 @@ else if(/^[1-4]$/.test(query.get('s'))){
 
 $('.realExample').onclick=()=>modal('Снимок от 16 декабря 2026 года','Страница салона Pandora','<img class="enlarged" width="780" height="1060" src="'+root+'media/pandora-page.jpg" alt="Салон Pandora предлагает оценить визит по пятибалльной шкале"><p class="footnote">Источник — revmap.ru/pandora/. Снимок показан для знакомства с сервисом.</p>');
 
-// Native scrolling is the clock. The low-bandwidth track works without an MP4 decoder.
-// Both files keep the original H.264 frames. Ranges begin on keyframes.
-// The same resource URLs and cache keys are shared by the café and home pages.
-function cornerFilm(video,source,mobileTrack,onFrame){
- const variant=mobileTrack?'-m':'';
- const file=new URL(source+variant+'.mp4',document.baseURI).href;
- const {codec,edges}={"":{"codec":"avc1.64002a","edges":[0,123226,383461,749558,1072814,1422204,1806948,2226546,2714783,3181271,3663097,4146098,4641813,5110355,5561508,6002479,6424787,6797552],"init":782},"-m":{"codec":"avc1.640020","edges":[0,57458,180341,354731,507901,673871,854681,1055521,1288431,1512853,1744342,1979516,2223453,2454564,2676263,2892387,3100058,3284971],"init":783}}[variant];
- const mime='video/mp4; codecs="'+codec+'"';
- const parts=Array(edges.length-1).fill(null);
- const rangeFor=f=>f<10?0:1+Math.floor(f/30);
- const pending=new Set(),failed=new Set(),queue=[];
- let cache,wanted=0,last=0,loading=false,disposed=false;
- let media,buffer,objectURL,blobMode=false,first=true,completed=0;
- const api=window.MediaSource||window.ManagedMediaSource;
- const cacheKey=i=>file+'?part='+i;
- function openStore(){
-  return new Promise(resolve=>{
-   let expired=false;
-   const limit=setTimeout(()=>{expired=true;resolve(null)},400);
-   try{
-    const req=indexedDB.open('revmap-corner-65',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('parts');
-    req.onsuccess=()=>{
-     clearTimeout(limit);
-     const db=req.result;
-     if(expired||disposed){db.close();resolve(null);return}
-     db.onversionchange=()=>db.close();
-     resolve(db)
-    };
-    req.onerror=req.onblocked=()=>{expired=true;clearTimeout(limit);resolve(null)}
-   }catch{clearTimeout(limit);resolve(null)}
-  })
- }
- const complete=()=>completed===parts.length;
- function revoke(){if(objectURL)URL.revokeObjectURL(objectURL)}
- function setSource(src){
-  revoke();objectURL=URL.createObjectURL(src);
-  video.preload='auto';video.muted=true;video.src=objectURL
- }
- function fallback(){
-  if(disposed)return;
-  buffer=null;media=null;queue.length=0;
-  if(!blobMode&&complete()){
-   blobMode=true;
-   setSource(new Blob(parts,{type:'video/mp4'}))
-  }
- }
- function append(){
-  if(!buffer||buffer.updating||disposed)return;
-  onFrame();
-  try{
-   if(queue.length){
-    const i=queue.shift();
-    buffer.appendBuffer(parts[i])
-   }else if(complete()&&media.readyState==='open')media.endOfStream()
-  }catch{fallback()}
- }
- function attach(){
-  if(!api?.isTypeSupported(mime))return;
-  try{
-   media=new api();
-   if(api===window.ManagedMediaSource)video.disableRemotePlayback=true;
-   media.addEventListener('sourceopen',()=>{
-    if(disposed||!media||buffer)return;
-    try{
-     buffer=media.addSourceBuffer(mime);
-     media.duration=8;
-     buffer.addEventListener('updateend',append);
-     buffer.addEventListener('error',fallback,{once:true});
-     append()
-    }catch{fallback()}
-   },{once:true});
-   setSource(media)
-  }catch{fallback()}
- }
- function accept(i,bytes,persist){
-  if(disposed||parts[i]||bytes.byteLength!==edges[i+1]-edges[i])return;
-  parts[i]=bytes;completed++;
-  if(persist&&cache){
-   try{cache.transaction('parts','readwrite').objectStore('parts').put(bytes,cacheKey(i))}catch{}
-  }
-  if(media){
-   if(i===0)queue.unshift(i);
-   else queue.push(i);
-   if(parts[0])append()
-  }else if(complete())fallback()
- }
- async function read(i){
-  if(cache)try{
-   const hit=await new Promise(resolve=>{
-    const req=cache.transaction('parts').objectStore('parts').get(cacheKey(i));
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>resolve(null)
-   });
-   if(hit)accept(i,hit,false)
-  }catch{}
-  if(disposed||motion.matches||parts[i])return;
-  const a=edges[i],b=edges[i+1],controller=new AbortController();
-  const limit=setTimeout(()=>controller.abort(),30000);
-  try{
-   const r=await fetch(file,{signal:controller.signal,headers:{Range:'bytes='+a+'-'+(b-1)},cache:'no-store',priority:i===wanted?'auto':'low'});
-   // A server ignoring Range returns one full movie. Do not request it per part.
-   if(r.status===200){
-    const all=await r.arrayBuffer();
-    if(all.byteLength!==edges[parts.length])throw Error('Incomplete movie');
-    parts.forEach((part,k)=>{if(!part)accept(k,all.slice(edges[k],edges[k+1]),true)});
-    return
-   }
-   if(r.status!==206||r.headers.get('Content-Range')!=='bytes '+a+'-'+(b-1)+'/'+edges[parts.length])throw Error('Invalid range');
-   const bytes=await r.arrayBuffer();
-   if(bytes.byteLength!==b-a)throw Error('Incomplete part');
-   accept(i,bytes,true)
-  }finally{clearTimeout(limit)}
- }
- function pump(){
-  if(!loading||motion.matches||document.hidden||disposed||complete())return;
-  // Probe one request before parallel reads so ordinary HTTP servers work too.
-  const concurrency=first?1:3;
-  const priority=first?[0]:[wanted,wanted+(wanted>=last?1:-1),wanted-1,...parts.keys()];
-  for(const i of priority){
-   if(pending.size>=concurrency)break;
-   if(i<0||i>=parts.length||parts[i]||pending.has(i)||failed.has(i))continue;
-   pending.add(i);
-   read(i).catch(async()=>{
-    if(navigator.onLine===false){failed.add(i);return}
-    await new Promise(resolve=>setTimeout(resolve,650));
-    await read(i).catch(()=>failed.add(i))
-   }).finally(()=>{
-    pending.delete(i);
-    if(i===0){
-     if(failed.has(0)){loading=false;return}
-     first=false;
-    }
-    pump()
-   })
-  }
- }
- async function start(){
-  if(loading||disposed)return;
-  loading=true;
-  cache=await openStore()
-  if(disposed||motion.matches){loading=false;return}
-  if(!parts[0])attach();
-  pump()
- }
- function retry(){
-  if(!loading&&!failed.size)return;
-  failed.clear();loading=true;pump()
- }
- addEventListener('online',retry);
- document.addEventListener('visibilitychange',pump);
- video.addEventListener('error',()=>{if(media)fallback()});
- addEventListener('pagehide',e=>{if(!e.persisted){disposed=true;cache?.close();revoke()}});
- return {start,
-  focus(frame){
-   const i=rangeFor(frame);
-   if(i!==wanted){last=wanted;wanted=i;pump()}
-  },
-  ready(frame){
-   const at=(frame+.25)/60;
-   if(video.readyState<1||video.error)return false;
-   const times=video.buffered;
-   for(let i=0;i<times.length;i++)if(times.start(i)<=at&&at<times.end(i))return true;
-   return blobMode&&video.readyState>=2
-  },
-  resume:pump
- }
-}
-
+// The photo sequence and the local film share one scroll clock.
 function streetSequence(scene){
  const stage=scene.querySelector('.streetStage'),video=scene.querySelector('video');
  const voices=[...scene.querySelectorAll('.voice')];
@@ -1248,10 +1233,15 @@ function streetSequence(scene){
   stage.style.setProperty('--room',smooth((t-.295)/.18)*(1-.23*smooth((t-.54)/.27)));
   stage.style.setProperty('--streetPan',smooth((t-.48)/.21)*(1-.85*smooth((t-.715)/.21)));
  }
- // Keep sharp stills on screen until the requested part is decoded.
+ // Keep the full-size photographic sequence while the file is in transit.
  const cuts=[poster],stillNames=['yes','door','city'];
- let previous=-1,painted=-1,requested=-1,started=false,close=false,lastSeek=0;
- const stream=cornerFilm(video,root+'media/corner65',narrow.matches,change);
+ let previous=-1,painted=-1,requested=-1,started=false,close=false;
+ let replayY=0,loaded=false,replaying=false,failed=false,readyToShow=false;
+ const nav=scene.querySelector('.streetNav'),indicator=filmIndicator();
+ const action=document.createElement('button');
+ action.type='button';action.className='streetAgain';action.hidden=true;
+ nav.insertBefore(indicator.el,hint);nav.append(action);
+ const player=bufferedPlayer(video,indicator);
  function updateStill(){
   let i=target<.135?0:target<.344?1:target<.667?2:3;
   while(i>0&&!cuts[i]?.naturalWidth)i--;
@@ -1263,42 +1253,76 @@ function streetSequence(scene){
    wash.drawImage(cuts[i],0,0,14,12);painted=i
   }
  }
+ function updateAction(){
+  const show=active&&!motion.matches&&(failed||replaying||readyToShow&&target>=.925);
+  action.hidden=!show;
+  if(show){
+   const text=failed?'Загрузить ещё раз':replaying?'К финалу':'Смотреть целиком';
+   if(action.textContent!==text)action.textContent=text
+  }
+  scene.classList.toggle('filmRetry',failed);
+  scene.classList.toggle('filmReplay',replaying)
+ }
+ function loadFilm(){
+  if(loaded||motion.matches||limited||!video.canPlayType('video/mp4'))return;
+  failed=false;
+  const pixels=Math.max(innerWidth,innerHeight*16/9);
+  // A portrait phone crops the sides. Don't use the former 540p proxy.
+  const large=(narrow.matches?innerWidth*1.98:pixels)*Math.min(devicePixelRatio||1,3)>1600;
+  const file=large?'corner66.mp4':'corner65.mp4';
+  player.load(root+'media/'+file,()=>{
+   loaded=true;requested=-1;change()
+  },()=>{
+   failed=true;loaded=false;readyToShow=false;replaying=false;
+   scene.classList.remove('hd');change()
+  },active?'auto':'low');
+  updateAction()
+ }
  function preload(){
-  poster.loading='eager';
   if(started||motion.matches)return;
-  started=true;
-  if(!limited&&video.canPlayType('video/mp4'))stream.start();
-  stillNames.forEach((name,i)=>{
+  started=true;poster.loading='eager';
+  if(cuts.length===1)stillNames.forEach((name,i)=>{
    const still=new Image();
    still.className='door still';still.alt='';still.decoding='async';
-   still.fetchPriority='low';still.onload=change;
-   cuts.push(still);video.before(still);
-   still.src=root+'media/corner65-'+name+'.webp'
-  })
+   still.onload=change;cuts.push(still);video.before(still);
+   still.src=root+'media/corner66-'+name+'.webp'
+  });
+  loadFilm()
  }
  function present(){
-  if(!active||motion.matches||video.readyState<2||video.seeking||video.error)return;
-  if(Math.abs(video.currentTime*60-479*target)<5)scene.classList.add('hd')
+  if(readyToShow||!active||motion.matches||!loaded||video.seeking||video.readyState<2||video.error)return;
+  if(Math.abs(video.currentTime*60-479*target)<5){
+   readyToShow=true;scene.classList.add('hd');updateAction()
+  }
  }
  function render(){
   if(motion.matches||!active)return;
-  updateStill();
-  if(limited)return;
+  if(!readyToShow||narrow.matches)updateStill();
+  if(!loaded||video.seeking||replaying)return;
+  // Only one seek in flight. Keep displaying the last decoded video frame,
+  // even when a wheel tick jumps across several keyframes.
   const frame=Math.round(target*479);
-  stream.focus(frame);
-  if(!stream.ready(frame)){
-   scene.classList.remove('hd');return
-  }
-  if(video.seeking){
-   if(performance.now()-lastSeek>230)scene.classList.remove('hd');
-   return
-  }
   if(requested!==frame){
-   lastSeek=performance.now();
-   if(Math.abs(frame-video.currentTime*60)>18)scene.classList.remove('hd');
-   try{video.currentTime=(frame+.25)/60;requested=frame}catch{scene.classList.remove('hd')}
+   try{video.currentTime=(frame+.25)/60;requested=frame}catch{return}
   }else present()
  }
+ function stopReplay(){
+  if(!replaying)return;
+  replaying=false;video.pause();requested=-1;lastTime=0;
+  updateAction();change()
+ }
+ action.onclick=()=>{
+  if(failed){loadFilm();return}
+  if(replaying){stopReplay();return}
+  if(!readyToShow)return;
+  replayY=scrollY;replaying=true;video.currentTime=0;updateAction();
+  video.play().catch(stopReplay);change()
+ };
+ video.addEventListener('ended',stopReplay);
+ addEventListener('online',()=>{if(failed&&close)loadFilm()});
+ addEventListener('scroll',()=>{if(replaying&&Math.abs(scrollY-replayY)>2)stopReplay()},{passive:true});
+ addEventListener('pagehide',e=>{stopReplay();if(!e.persisted)player.clear()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReplay()});
 
  function sync(now){
   task=0;
@@ -1317,11 +1341,14 @@ function streetSequence(scene){
   stage.style.setProperty('--inset',((1-open)*7).toFixed(2)+'%');
   const immersive=box.top<topbar.offsetHeight*.66&&box.bottom>height-6;
   topbar.classList.toggle('cinema',immersive);
+  if(replaying){
+   target=clamp(video.currentTime/8);captions(target);updateStill();change();return
+  }
   const goal=clamp(raw/.952),delta=goal-target;
   const dt=Math.max(1,Math.min(55,now-lastTime));
   target=!lastTime||Math.abs(delta)>.22||Math.abs(delta)<.0009 ? goal : target+delta*(1-Math.exp(-dt/52));
   lastTime=now;
-  captions(target);render();
+  captions(target);render();updateAction();
   if(target!==goal)change()
  }
  function change(){if(!task&&!motion.matches)task=requestAnimationFrame(sync)}
@@ -1329,17 +1356,27 @@ function streetSequence(scene){
  function reset(){
   scene.classList.toggle('scrub',!motion.matches);
   if(motion.matches){
+   stopReplay();player.clear();started=false;loaded=false;readyToShow=false;
+   failed=false;action.hidden=true;
    stage.style.setProperty('--inset','0%');
    scene.classList.remove('hd');topbar.classList.remove('cinema');
    cuts.forEach(p=>p.classList.remove('current'));previous=-1;captions(1)
-  }else{if(close||active)preload();stream.resume();change()}
+  }else{if(close||active)preload();change()}
  }
  for(const event of ['loadedmetadata','loadeddata','canplay','progress','error'])video.addEventListener(event,change);
  poster.addEventListener('load',change);
  video.addEventListener('seeked',()=>{present();change()});
  // A cached deep link can enter and leave the viewport within a single
  // observer delivery. Sample the final layout once per animation frame instead.
- const margin=limited?550:frugal?2300:4200;
+ const margin=limited?550:frugal?2300:5000;
+ // Warm just the scroll film after the initial page settles. Avoid competing
+ // with first paint, deep links to a form, or explicit foreground playback.
+ addEventListener('load',()=>{
+  if(frugal||limited||location.hash&&location.hash!=='#street')return;
+  setTimeout(()=>{
+   if(!started&&!document.hidden&&!film.open&&!overview.open&&!motion.matches)preload()
+  },2400)
+ },{once:true});
  addEventListener('scroll',change,{passive:true});
  for(const event of ['resize','pageshow','load','hashchange'])addEventListener(event,change);
  document.addEventListener('visibilitychange',change);
