@@ -34,7 +34,18 @@ function go(id,instant=false){toggle(false);$(id).scrollIntoView({behavior:insta
 let raf=0;
 function scrollFX(){raf=0;topbar.classList.toggle('scrolled',scrollY>22);if(scrollY<innerHeight*1.6){$('.town').style.setProperty('--shift',!motion.matches&&!mobile.matches?(scrollY*.105)+'px':'0px')}}
 addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(scrollFX)},{passive:true});scrollFX();
-function enter(el){el.classList.remove('appear');void el.offsetWidth;el.classList.add('appear')}
+// Interrupt transitions at their current opacity. Keyboard input is immediate.
+let usingKeys=false;
+addEventListener('keydown',()=>{usingKeys=true},true);
+addEventListener('pointerdown',()=>{usingKeys=false},true);
+const activeTransitions=new WeakMap();
+function enter(el){
+ const old=activeTransitions.get(el);
+ const start=old?.playState==='running'?Number(getComputedStyle(el).opacity):.62;
+ old?.cancel();
+ if(motion.matches||usingKeys||!el.animate)return;
+ activeTransitions.set(el,el.animate([{opacity:start},{opacity:1}],{duration:185,easing:'cubic-bezier(.2,.75,.2,1)'}))
+}
 const weeks=[
  [[ [2,3,6,26,47],11,37,'В сообщениях трижды упомянули долгое ожидание завтрака. Стоит проверить утреннюю смену.'],[[0,1,2,14,90],8,29,'В одном сообщении пожаловались на остывший кофе.']],
  [[ [1,1,4,16,52],7,32,'В двух сообщениях попросили добавить больше мест у окна.'],[[1,1,2,10,69],9,33,'Два гостя попросили добавить безлактозное молоко.']]
@@ -189,10 +200,10 @@ function ratingLens(){
     targets.push({x:(band+.5)*unit+(k%cols-(left-1)/2)*step,y:height-10-step*row,band,row,mine:band+1===model.last?.stars&&k===amount-1});
    }
   });
-  const on=animate&&visible&&!reduce();
+  const on=animate&&visible&&!usingKeys&&!reduce();
   const first=!seen;
   if(visible)seen=true;
-  const duration=first?1450:760,start=performance.now();
+  const duration=first?1050:380,start=performance.now();
   // Five arms of the mark give way to the five rating bands.
   const begins=targets.map((p,i)=>{
    if(!first&&old.length)return old[i%old.length];
@@ -292,7 +303,7 @@ $('#showQR').onclick=()=>{
  const url=location.pathname+'?c='+branch;
  modal('Персональный QR-код · Демо',cafes[branch],'<div class="qrExample"><img src="'+codes[branch]+'" alt="QR-код для '+cafes[branch]+'"><p>'+doc[5]+' · '+people[branch][0]+'</p><p>Наведите камеру телефона или откройте ссылку. Адрес уже указан. На каждом устройстве демо запускается отдельно.</p><a class="btn" href="'+url+'" target="_blank" rel="noopener">Открыть как клиент '+link+'</a></div>');
 };
-week.onchange=()=>{report();if(innerWidth<961&&panel.dataset.depth!=='agency')go('.graph')};
+week.onchange=()=>report();
 $('#branches').onclick=e=>{
  const b=e.target.closest('[data-branch]');if(!b)return;
  branch=+b.dataset.branch;report();
@@ -319,10 +330,10 @@ function render(s='guest'){
  if($('#table').getAttribute('src')!==asset)$('#table').setAttribute('src',asset);
  $('#siteOrigin').textContent='QR · '+addr();
  $('#qrOrigin').textContent=addr();
- let html='<p class="micro">'+doc[5]+' · '+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
+ let html='<p class="micro"><span class="venue">'+doc[5]+' · </span>'+cafes[selected]+' · '+people[selected][0]+(s==='guest'?'':' · '+score())+'</p>';
  const back='<button class="link" data-return>К оценке</button>';
- if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Поставьте оценку. Адрес и сотрудник уже указаны.</p>'+stars()+'<p class="micro">1–3 ★ · Написать директору<br>4–5 ★ · Выбрать площадку для отзыва</p><button class="example" data-quick><span>Попробовать пример · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
- if(s==='write')html+='<h2>Напишите директору</h2><p>Опишите, что случилось. Сообщение останется в демо.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение директору" maxlength="180" placeholder="Расскажите о визите"></textarea><span class="micro">Не указывайте личные данные.</span><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
+ if(s==='guest')html+='<h2>'+industries[sector][3]+'</h2><p>Выберите оценку. QR-код уже привязан к адресу и сотруднику.</p>'+stars()+'<div class="destinations"><div><b>1–3 ★</b>Личное сообщение директору</div><div><b>4–5 ★</b>Отзыв на картах</div></div><button class="example" data-quick><span>Пример сообщения · 2 ★</span><strong>«'+replies[selected].slice(0,-1)+'»</strong>'+link+'</button>';
+ if(s==='write')html+='<h2>Напишите директору</h2><p>Опишите, что случилось. Сообщение останется в демо.</p><button class="link" data-fill>Вставить пример</button><textarea aria-label="Сообщение директору" maxlength="180" placeholder="Расскажите о визите"></textarea><div class="fieldNote micro"><span>Без личных данных</span><span id="messageLength"></span></div><div class="actions"><button class="btn" data-submit disabled>Отправить в демо '+link+'</button>'+back+'</div>';
  if(s==='maps')html+='<h2>Где оставить отзыв?</h2><p>Выберите площадку. В демо мы покажем переход в отчёте. Ничего не публикуется.</p><div class="options channels">'+maps.map((m,i)=>'<button data-to="'+i+'"><span aria-hidden="true">'+['Я','2','Z'][i]+'</span>'+m+link+'</button>').join('')+'</div>'+back;
  if(manager){
  const v=records[selected].at(-1);
@@ -331,7 +342,7 @@ function render(s='guest'){
  }
  stage.innerHTML=html;
  if(s==='guest'){rate(stage,rating);if(draft)stage.querySelector('[data-quick]').hidden=true}
- if(s==='write'){const field=stage.querySelector('textarea');field.value=draft;field.oninput=()=>{draft=field.value;$('[data-submit]').disabled=!draft.trim()};field.oninput()}
+ if(s==='write'){const field=stage.querySelector('textarea');field.value=draft;field.oninput=()=>{draft=field.value;$('[data-submit]').disabled=!draft.trim();$('[data-fill]').disabled=!!draft.trim();$('#messageLength').textContent=draft.length+' / 180'};field.oninput()}
  if(stage.querySelector('blockquote')&&manager&&records[selected].at(-1).text)stage.querySelector('blockquote').textContent='«'+records[selected].at(-1).text+'»';
  const quote=stage.querySelector('blockquote');
  if(quote && quote.textContent.length>90)quote.classList.add('extended');
@@ -343,27 +354,21 @@ function startCafe(i,reset=false){
  selected=i;branch=i;report();heroSelect(i);rating=drafts[i]?.rating||0;draft=drafts[i]?.draft||'';render()
 }
 function commit(map){
- const original=stage.querySelector('textarea')?.getBoundingClientRect();
-
  if(!rating||step==='manager'||Boolean(map)!==(rating>=4)||(!map&&!draft.trim()))return; clearFilters();
  records[selected].push({staff:0,stars:rating,text:map?'':draft.trim(),map});branch=selected;week.value='0';report();render('manager');
- const quote=stage.querySelector('blockquote');
- if(quote&&original&&!motion.matches&&quote.animate){
- const box=quote.getBoundingClientRect();
- quote.animate([{transform:'translateY('+(original.top-box.top)+'px) scale(.65)',opacity:.35},{transform:'translateY(0) scale(1)',opacity:1}],{duration:680,easing:'cubic-bezier(.19,1,.22,1)'})
- }
+
 }
 stage.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset;
  if(a.star){rating=+a.star;render(rating>=4?'maps':'write')}
  if('quick' in a){rating=2;draft=replies[selected];render('write')}
  if('return' in a)render();
- if('fill' in a){const field=stage.querySelector('textarea');field.value=replies[selected];field.oninput();field.focus();return}
+ if('fill' in a){const field=stage.querySelector('textarea');if(!field.value.trim()){field.value=replies[selected];field.oninput()}field.focus();return}
  if('submit' in a)commit('');
  if('to' in a)commit(maps[+a.to]);
  if('results' in a){week.value='0';branch=selected;report();go('#network');if(atlas.classList.contains('lit'))illuminate();return}
  const title=stage.querySelector('h2');title.tabIndex=-1;title.focus({preventScroll:true});
- if(mobile.matches)go('.demoRight');
+ if(mobile.matches){const top=$('.demoRight').getBoundingClientRect().top; if(top<topbar.offsetHeight-2||top>innerHeight*.28)go('.demoRight',true)}
 };
 $('[data-reset]').onclick=()=>{records.forEach(a=>a.length=0);drafts.fill(null);week.value='0';branch=selected;clearFilters();order.value='rate';report();startCafe(selected,true)};
 $('#tryOther').onclick=()=>{drafts[selected]=null;startCafe(selected,true);go('#demo')};
@@ -603,7 +608,7 @@ function heroSelect(i){
  const direct=i;if(i>(sector?0:1))i=0;
  all('[data-play]').forEach(b=>b.dataset.play=String(i));
  $('#visitor strong').textContent='«'+replies[direct].slice(0,-1)+'»';enter($('#visitor'));
- $('.target').setAttribute('aria-label',(sector?'Смотреть видео · ':'Смотреть видео пролёта · ')+cafes[i])
+ $('.target').setAttribute('aria-label',sector?'Посмотреть историю · '+doc[5]+', 30 секунд':'Войти в кафе · посмотреть пролёт, '+cafes[i])
 }
 
 const city=$('.fullCity');
@@ -646,7 +651,7 @@ function openGuest(example=false){
  const i=selected;
  drafts[i]=null;startCafe(i,true);
  if(example){rating=2;draft=replies[i];render('write')}
- go(mobile.matches?'.demoRight':'#demo');
+ go(mobile.matches?'.demoRight':'#demo',usingKeys);
  const title=stage.querySelector('h2');title.tabIndex=-1;title.focus({preventScroll:true})
 }
 $('.intro [data-play]').onclick=()=>openGuest();
@@ -654,23 +659,42 @@ $('.note').onclick=()=>openGuest(true);
 $('.target').onclick=()=>sector?overviewFilm(sector):play(+$('.target').dataset.play,true);
 $('[data-replay]').onclick=()=>sector?overviewFilm(sector):play(selected,true);
 const atlas=$('#network'),district=$('#district');
-function updateAtlas(d){
- const last=d.last;
- const active=cafes[branch],impact=last?(last.stars?'+'+1+' оценка · ':'')+(last.text?'+1 сообщение':'+1 переход'):'';
- $('#focusName').textContent=active+'  /  '+d.avg+' ★';
- $('#focusTitle').textContent=last?.text?'«'+last.text+'»':last?.map?'Переход в '+last.map:d.reason;
- $('#focusTitle').classList.toggle('long',$('#focusTitle').textContent.length>85);
- $('#focusNext').textContent=last?impact+' · '+(last.map?'Проверить публикацию можно на самой площадке.':last.text===replies[branch]?(branch<2?doc[15+branch]:moreSteps[branch-2]):'Обсудите сообщение с командой этого адреса.'):branch<2?doc[15+Number(week.value)*2+branch]:moreSteps[(branch-2+Number(week.value))%4];
- const size=cafes.reduce((sum,_,i)=>sum+stats(i).n,0);
- $('#netTotal').textContent=size;
- $('#netPeriod').textContent=week.selectedOptions[0].text;
- $('.followStory').firstChild.textContent=branch===0?'Как поступил управляющий на Садовой ':'Как решили задачу на Садовой ';
- atlas.dataset.focus=String(branch);
- all('[data-point]').forEach((btn,i)=>{
-  btn.setAttribute('aria-pressed',branch===i);
-  btn.querySelector('b').textContent=stats(i).avg+' ★';
- });
+// The same grid cell contains every available branch summary. Its intrinsic
+// height follows the tallest real text, including new guest messages and zoom.
+const focusRows=$('#focusRows');
+function summary(i,d){
+ const last=d.last,slot=+week.value;
+ const question=i<2?doc[15+2*slot+i]:moreSteps[(i-2+slot)%4];
+ if(!last)return [d.reason,question];
+ if(last.map)return ['Переход в '+last.map,'+1 оценка · +1 переход. Публикацию отзыва можно проверить на площадке.'];
+ return ['«'+last.text+'»','+1 оценка · +1 сообщение. '+(last.text===replies[i]?question:'Обсудите сообщение с командой этого адреса.')]
 }
+function updateAtlas(d){
+ const list=cafes.map((_,i)=>i===branch?d:stats(i));
+ $('#focusName').textContent=cafes[branch]+'  /  '+d.avg+' ★';
+ const rows=list.map((info,i)=>{
+  const [title,detail]=summary(i,info);
+  const row=document.createElement('div'),heading=document.createElement('h3'),copy=document.createElement('p');
+  if(i===branch){
+   heading.id='focusTitle';copy.id='focusNext'
+  }else{
+   row.setAttribute('aria-hidden','true');row.inert=true
+  }
+  heading.textContent=title;heading.classList.toggle('long',title.length>85);
+  copy.textContent=detail;row.append(heading,copy);
+  return row
+ });
+ focusRows.replaceChildren(...rows);
+ $('#netTotal').textContent=list.reduce((sum,item)=>sum+item.n,0);
+ $('#netPeriod').textContent=week.selectedOptions[0].text;
+ atlas.dataset.focus=String(branch);
+ pins.forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',branch===i);
+  btn.querySelector('b').textContent=list[i].avg+' ★'
+ })
+}
+
+
 // An illustrative street plan for six demo locations. Coordinates belong to
 // this drawing only. Ink, labels and hit areas share the same local origin.
 const cityInk=$('.cityInk'), plane=$('.cityPlane'), pins=all('[data-point]');
@@ -821,7 +845,11 @@ function illuminate(){
  cityPlan();
  const first=!atlas.classList.contains('lit');
  atlas.classList.add('lit');
- if(motion.matches||!plane.animate||!locations.length)return;
+ if(motion.matches||usingKeys||!plane.animate||!locations.length){
+  cityPull?.cancel();
+  for(const pin of pins)pin.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
+  return
+ }
  const [x,y]=locations[branch];
  cityPull?.cancel();
  if(first){
@@ -835,16 +863,16 @@ function illuminate(){
     {duration:i<2?2900:1600,delay:260+i*155,iterations:2,easing:'linear'})
  });
  pins.forEach((pin,j)=>{
-  const [u,v]=locations[j],delay=first&&j!==branch?160+Math.round(Math.hypot(u-x,v-y)/district.clientWidth*760):0;
-  pin.getAnimations().forEach(a=>a.cancel());
+  const [u,v]=locations[j],delay=first&&j!==branch?80+Math.round(Math.hypot(u-x,v-y)/district.clientWidth*460):0;
+  pin.getAnimations({subtree:true}).forEach(a=>a.cancel());
   if(first||j===branch){
-   pin.animate([{opacity:first?0:.65,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:580,delay,fill:'backwards',easing:'ease-out'});
+   if(first)pin.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:490,delay,fill:'backwards',easing:'ease-out'});
    const ring=pin.querySelector('.echo');
-   ring.getAnimations().forEach(a=>a.cancel());
+
    ring.animate([{opacity:.86,transform:'scale(.34)'},{opacity:0,transform:'scale(1.72)'}],{duration:1550,delay:delay+100,easing:'ease-out'})
   }
  });
- $('#focusCopy').animate([{opacity:.38,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:400,easing:'ease-out'})
+ enter($('#focusRows > div:not([inert])'));
 }
 new IntersectionObserver(([e])=>{if(e.isIntersecting&&!atlas.classList.contains('lit'))illuminate()}, {rootMargin:'0px 0px -15% 0px'}).observe(district);
 
@@ -868,6 +896,13 @@ const beats=[
  [actionTitle,actionCopy,from,unit,metric+' до изменений'],
  [finalTitle,finalCopy,to,unit,metric+' через неделю']
 ];
+// Reserve the full story copy at the actual width. Hidden rows never contain controls.
+for(const [heading,body] of beats){
+ const row=document.createElement('div'),title=document.createElement('h2'),copy=document.createElement('p');
+ row.setAttribute('aria-hidden','true');row.inert=true;
+ title.textContent=heading;copy.textContent=body;
+ row.append(title,copy);$('#turnRows').append(row)
+}
 const stops=all('#outcome [data-beat]'),progress=$('#hand'),value=$('#quantity');
 const face=$('#scaleMarks');
 for(let i=0;i<60;i++){
@@ -875,28 +910,28 @@ for(let i=0;i<60;i++){
  for(const [k,v] of Object.entries({x1:200,x2:200,y1:12,y2:i%5?18:25,transform:'rotate('+6*i+' 200 200)'}))line.setAttribute(k,v);
  face.append(line)
 }
-let current=0,frameId=0;
+let current=0,frameId=0,dialIntro;
 function beat(n,animate=true){
- current=n;const [head,copy,end,label,caption]=beats[n];
+ dialIntro?.cancel();current=n;const [head,copy,end,label,caption]=beats[n];
  outcome.dataset.beat=n;
  stops.forEach((el,i)=>el.setAttribute('aria-pressed',i===n));
  $('#turnTitle').textContent=head;
  $('#turnTitle').setAttribute('aria-label',head+' · '+caption+' — '+end+' '+label+(n===2?', было '+from+' '+unit:''));$('#turnText').textContent=copy;
  $('#measure').textContent=label;$('#clockCaption').textContent=caption;
- $('#nextBeat').firstElementChild.textContent=['Что сделал управляющий','Что изменилось за неделю','Повторить историю'][n];
+ $('#nextBeat').firstElementChild.textContent=['Решение','Через неделю','Сначала'][n];
  const start=Number(value.textContent);
  cancelAnimationFrame(frameId);
- const play=animate&&!motion.matches;
+ const play=animate&&!motion.matches&&!usingKeys;
  const begin=performance.now();
  const time=now=>{
-  const t=play?Math.min(1,(now-begin)/1080):1;
+  const t=play?Math.max(0,Math.min(1,(now-begin)/420)):1;
   value.textContent=Math.round(start+(end-start)*(1-(1-t)**4));
   if(t<1)frameId=requestAnimationFrame(time)
  };
  time(begin);
  progress.style.strokeDashoffset=100-([30,86,86*to/from][n]);
  $('#beforeMark').textContent=n===2?'Было '+from+' '+unit:'';
- if(play&&outcome.animate)$('#turnCopy').animate([{opacity:.08,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.22,.72,.22,1)'})
+ if(play)enter($('#turnRows').firstElementChild);
 }
 stops.forEach((el,i)=>el.onclick=()=>beat(i));
 $('#nextBeat').onclick=()=>beat((current+1)%3);
@@ -906,7 +941,7 @@ new IntersectionObserver(([e],observer)=>{
  observer.disconnect();outcome.classList.add('inFrame');
  if(motion.matches||current!==0||!face.animate)return;
  face.animate([{transform:'rotate(-40deg)',opacity:0},{transform:'rotate(0)',opacity:1}],{duration:1250,easing:'ease-out'});
- progress.animate([{strokeDashoffset:100},{strokeDashoffset:70}],{duration:1100,easing:'ease-out'})
+ dialIntro=progress.animate([{strokeDashoffset:100},{strokeDashoffset:70}],{duration:680,easing:'ease-out'})
 },{threshold:.22}).observe(outcome);
 
 // Report depth follows the reader. Keep the selected branch and all filters.
@@ -914,12 +949,6 @@ const panel=$('#report'),modes=all('[data-depth]');
 function depth(mode){
  panel.dataset.depth=mode;
  modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.depth===mode));
- $('#report .sideText p').textContent={
-  one:'Проверьте оценки и сообщения по выбранному адресу. Смените неделю, чтобы сравнить результаты.',
-  network:'Выберите филиал и неделю. Проверьте, какие жалобы повторяются и что обсудить с командой.',
-  agency:'Выберите неделю и подготовьте отчёт по шести адресам. Сохраните его в PDF или TXT.'
- }[mode];
- $('#report h2').textContent={one:'Как дела у точки?',network:'Сравните филиалы',agency:'Сводка для клиента'}[mode];
  $('#compactStats').hidden=mode!=='one';$('#agencyView').hidden=mode!=='agency';
  $('#showMoreData').hidden=mode==='network';
  $('#showMoreData').setAttribute('aria-expanded',mode==='network');
@@ -1061,7 +1090,7 @@ function recap(){
  else contact.style.removeProperty('--scene');
  const ag=plan.goal===2,t=tariff(amount),placeName=labels[plan.place],point=amount===1?'1 адрес':num(amount)+' '+(amount%10===1&&amount%100!==11?'адрес':amount%10>=2&&amount%10<=4&&!(amount%100>=12&&amount%100<=14)?'адреса':'адресов');
  $('#connect h2').textContent=ag?'Начнём с первого клиента?':configured&&amount>1?'Подключим ваши филиалы?':'Начнём с одного адреса?';
- $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+'. После пробного периода — '+t.cost+' в месяц':'Обсудим с вами адрес, площадки и получателя сообщений. Затем подготовим страницу отзывов и QR-код для вашей точки.';
+ $('#recap').textContent=configured?[(ag?'Пилот для агентства':''),placeName,point].filter(Boolean).join(' · ')+'\n'+t.name+'. После пробного периода — '+t.cost+' в месяц':'Уточним адрес и площадки для отзывов. Подготовим QR-код и настроим, кто получит сообщения гостей.';
  $('#copyPlan').hidden=!configured;$('#copyStatus').textContent='';
  const info=$('#briefPlan');info.hidden=!configured;
  info.textContent=ag?'Расчёт для одной компании. Условия агентства согласуются отдельно.':plan.goal===1&&amount===1?'Для одного адреса сравните показатели по неделям.':plan.goal!==null?advice(amount,plan.goal):t.details;
@@ -1086,7 +1115,7 @@ function quote(n,user=true,sliding=false){
  $('#toLead').innerHTML='Подключить «'+t.name+'» '+link;
  const last=calc.querySelector('h3')?.textContent;
  calc.innerHTML='<h3>'+t.name+'</h3><strong>'+t.cost+'<small> / мес.</small></strong><p>'+(n>1&&n<=5?'В среднем '+t.unit+' за адрес. ':'')+t.details+'</p>';
- if(last&&last!==t.name)enter(calc);
+ if(last&&last!==t.name&&!sliding)enter(calc);
  $('#limit').textContent='Введите от 1 до 1 000 адресов. Ползунок до '+num(hi)+'.';
  $('#cost .actions').hidden=false;recap()
 }
@@ -1095,7 +1124,7 @@ function readCount(){
   count.setAttribute('aria-invalid','true');
   $('#limit').textContent='Введите целое число от 1 до 1 000.';
   calc.innerHTML='<h3>Уточните число адресов</h3><p>Выберите готовый вариант или исправьте число.</p>';
-  $('#cost .actions').hidden=true;all('[data-sign]').forEach(b=>b.disabled=false);all('[data-count]').forEach(b=>b.setAttribute('aria-pressed','false'));return;
+  all('[data-tier]').forEach(el=>el.setAttribute('aria-pressed','false'));$('#cost .actions').hidden=true;all('[data-sign]').forEach(b=>b.disabled=false);all('[data-count]').forEach(b=>b.setAttribute('aria-pressed','false'));return;
  }
  quote(+count.value)
 }
@@ -1191,19 +1220,48 @@ if(!motion.matches&&matchMedia('(hover:hover) and (pointer:fine)').matches){
  panel.onpointermove=e=>{const r=panel.getBoundingClientRect();mark.style.translate=((e.clientX-r.left)/r.width-.5)*24+'px '+((e.clientY-r.top)/r.height-.5)*15+'px'};
  panel.onpointerleave=()=>mark.style.translate='0px 0px';
 }
-const reveal=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){if(!motion.matches)e.target.animate([{transform:'translateY(25px)',opacity:.25},{transform:'none',opacity:1}],{duration:660,easing:'cubic-bezier(.2,.72,.2,1)'});reveal.unobserve(e.target)}},{threshold:.06});
-all('.spread,.compare article,.agency .wrap,.steps article,.contact .wrap,.calc').forEach(el=>reveal.observe(el));
 // Static Pages uses the existing REVMAP contact form. A production build can enable /api/leads.
 const form=$('#leadForm'),send=$('#sendLead'),feedback=$('#feedback');
 if(route.channel==='api'){
  $('#optional').open=true;
  form.elements.company.required=form.elements.city.required=true;
 }
-form.addEventListener('invalid',e=>{if(e.target.closest('#optional'))$('#optional').open=true},true);
+// Leave browser validation intact until the enhanced form is ready.
+const contactFields=['name','phone','company','city','consent'].map(key=>form.elements[key]);
+function checkField(field){
+ const val=field.value.trim(),key=field.name;
+ let msg='';
+ if(key==='consent'){
+  if(!field.checked)msg='Для ответа на заявку нужно ваше согласие.'
+ }else if(key==='phone'){
+  if(!/^\+?[0-9() -]+$/.test(val)||!/^\d{7,15}$/.test(val.replace(/\D/g,'')))msg='Введите телефон с кодом города или оператора.'
+ }else if((val||field.required)&&val.length<2)msg='Введите хотя бы два символа.';
+ const id='error-'+key;
+ let note=document.getElementById(id);
+ if(!msg){
+  note?.remove();field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');return true
+ }
+ if(!note){
+  note=document.createElement('small');note.id=id;note.className='inputError';
+  field.closest('label').after(note)
+ }
+ note.textContent=msg;field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',id);
+ const more=field.closest('details');if(more)more.open=true;
+ return false
+}
+function checkContact(){
+ const invalid=contactFields.filter(field=>!checkField(field));
+ if(!invalid.length)return true;
+ invalid[0].focus({preventScroll:true});
+ invalid[0].scrollIntoView({block:'center',behavior:'instant'});return false
+}
+form.addEventListener('input',e=>{if(e.target.getAttribute('aria-invalid'))checkField(e.target)});
+form.noValidate=true;
+
 let busy=false,done=false,lastSubmit=0,caseKey='';
 function showState(message,success=false){
  feedback.textContent=message;feedback.classList.toggle('ok',success);
- feedback.focus({preventScroll:true});
+ feedback.focus({preventScroll:true});if(feedback.getBoundingClientRect().bottom>innerHeight||feedback.getBoundingClientRect().top<topbar.offsetHeight)feedback.scrollIntoView({block:'center',behavior:motion.matches?'instant':'smooth'});
  if(!success)$('#fallback').hidden=false;
 }
 function contactData(){
@@ -1226,15 +1284,8 @@ form.addEventListener('input',e=>{if(!busy&&!done){e.target.setCustomValidity(''
 form.addEventListener('focusin',()=>analytics('lead_form_open'),{once:true});
 form.onsubmit=async e=>{
  e.preventDefault();
- if(done||busy||form.elements.website.value)return;
+ if(done||busy||form.elements.website.value||!checkContact())return;
  const data=contactData();
- for(const key of ['name','company','city','phone']){
-   if((key==='company'||key==='city')&&!data[key]&&route.channel==='cf7')continue;
-  if(key==='phone'?!/^\+?[0-9() -]+$/.test(data.phone)||!/^\d{7,15}$/.test(data.phone.replace(/\D/g,'')):data[key].length<2){
-   form.elements[key].setCustomValidity(key==='phone'?'Проверьте номер телефона.':'Введите хотя бы два символа.');form.reportValidity();return
-  }
- }
- if(!data.consent||!form.reportValidity())return;
  if(!navigator.onLine){showState('Нет подключения. Проверьте интернет и отправьте заявку ещё раз.');return}
  if(Date.now()-lastSubmit<2000)return;
  lastSubmit=Date.now();busy=true;
@@ -1345,11 +1396,6 @@ function streetSequence(scene){
  const narrow=matchMedia('(max-aspect-ratio:1/1)');
  const clamp=x=>Math.max(0,Math.min(1,x));
  function smooth(n){const t=clamp(n);return t*t*(3-2*t)}
- const light=document.createElement('canvas');
- light.width=14;light.height=12;light.className='ambient';light.setAttribute('aria-hidden','true');
- poster.before(light);
- const wash=light.getContext('2d');
-
  const cue=scene.querySelector('.scrollCue');
  const limited=Boolean(conn&&(conn.saveData||/2g/.test(conn.effectiveType)));
  let active=false,task=0,target=0,lastTime=0;
@@ -1390,7 +1436,7 @@ function streetSequence(scene){
  }
  // Keep the full-size photographic sequence while the file is in transit.
  const cuts=[poster],stillNames=['yes','door','city'];
- let previous=-1,painted=-1,requested=-1,started=false,close=false;
+ let previous=-1,requested=-1,started=false,close=false;
  let replayY=0,loaded=false,replaying=false,failed=false,readyToShow=false;
  const nav=scene.querySelector('.streetNav'),indicator=filmIndicator();
  const action=document.createElement('button');
@@ -1404,9 +1450,7 @@ function streetSequence(scene){
    cuts.forEach((p,j)=>{if(j)p.classList.toggle('current',j===i)});
    previous=i
   }
-  if(narrow.matches&&wash&&cuts[i].naturalWidth&&painted!==i){
-   wash.drawImage(cuts[i],0,0,14,12);painted=i
-  }
+
  }
  function updateAction(){
   const show=active&&!motion.matches&&(failed||replaying||readyToShow&&target>=.925);
